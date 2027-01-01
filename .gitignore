@@ -11,3 +11,6 @@ Sample/
 *.mp4
 *.mov
 *.webm
+
+# secrets
+.env

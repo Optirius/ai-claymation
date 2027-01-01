@@ -82,6 +82,20 @@ before anything else builds on it:
 
 Delete the test draft when done (`node scripts/cli.mjs clean _modeltest`).
 
+## Publishing to Facebook
+
+- Credentials live in the git-ignored `.env`: `FB_PAGE_ID`, `FB_PAGE_TOKEN` (a **Page** token from `me/accounts`, with
+  `pages_manage_posts`, `publish_video`, `pages_read_engagement`, `pages_show_list`) and `FB_USER_TOKEN` (used to re-derive it).
+  Never print or commit tokens.
+- Put the Reel caption in the draft: `"post": {"caption": "hook line...\n\n#hashtags"}`. Don't give away a twist (e.g. a
+  hidden name) in the caption.
+- `node scripts/cli.mjs publish <slug> --dry-run`: checks the token, page and MP4 without uploading.
+- `node scripts/cli.mjs publish <slug>`: uploads as a private **draft** (the default) to review in Meta Business Suite → Content.
+  `--schedule=2027-01-05T18:00+06:00` schedules it; `--now` publishes immediately. **Only publish or schedule when the user
+  asks for it.** The result is recorded in `drafts/<slug>/published.json`, which blocks duplicate uploads unless `--force` is given.
+- If Facebook says the token expired (error 190, or about every 90 days for data access), renew: new user token in the
+  Graph API Explorer, then `GET me/accounts`, then the Page's `access_token` goes into `FB_PAGE_TOKEN`.
+
 ## Python
 
 Always run Python helpers with **uv** (`uv run tools/<script>.py`). They declare their own dependencies. Never use bare `python`/`pip`.

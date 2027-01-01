@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Clay video CLI: node scripts/cli.mjs <new|validate|preview|render|list|clean> [slug] [options]
+// Clay video CLI: node scripts/cli.mjs <new|validate|preview|render|publish|list|clean> [slug] [options]
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
@@ -15,6 +15,68 @@ const FPS = 30;
 const [cmd, slug, ...rest] = process.argv.slice(2);
 const flags = Object.fromEntries(rest.filter((a) => a.startsWith('--')).map((a) => {const [k, v] = a.slice(2).split('='); return [k, v ?? true];}));
 const die = (msg) => {console.error(`\n✖ ${msg}\n`); process.exit(1);};
+
+// ---------- Facebook publishing (Graph API, Reels) ----------
+function readEnv() {
+  const p = path.join(ROOT, '.env');
+  if (!fs.existsSync(p)) die('No .env file. Add FB_PAGE_ID and FB_PAGE_TOKEN (see README: Publishing).');
+  return Object.fromEntries(fs.readFileSync(p, 'utf8').split(/\r?\n/).filter((l) => /^\s*[A-Z_]+\s*=/.test(l))
+    .map((l) => {const i = l.indexOf('='); return [l.slice(0, i).trim(), l.slice(i + 1).trim().replace(/^["']|["']$/g, '')];}));
+}
+const GRAPH = 'https://graph.facebook.com';
+async function graph(method, p, params, token) {
+  const body = new URLSearchParams({...params, access_token: token});
+  const r = method === 'GET' ? await fetch(`${GRAPH}/${p}?${body}`) : await fetch(`${GRAPH}/${p}`, {method, body});
+  const j = await r.json();
+  if (j.error) {
+    const hint = j.error.code === 190 ? ' (token expired or revoked: renew the Page token; see README: Publishing)'
+      : j.error.code === 200 || j.error.code === 10 || j.error.code === 283 ? ' (missing permission on the token)' : '';
+    throw new Error(`Facebook: ${j.error.message}${hint}`);
+  }
+  return j;
+}
+async function publish(loc, v) {
+  const env = readEnv(), page = env.FB_PAGE_ID, token = env.FB_PAGE_TOKEN;
+  if (!page || !token) die('.env needs FB_PAGE_ID and FB_PAGE_TOKEN.');
+  const mp4 = path.join(loc.out, `${path.basename(loc.dir)}.mp4`);
+  if (!fs.existsSync(mp4)) die(`No video yet: render it first (node scripts/cli.mjs render ${path.basename(loc.dir)}).`);
+  const record = path.join(loc.out, 'published.json');
+  if (fs.existsSync(record) && !flags.force) {
+    const r = JSON.parse(fs.readFileSync(record, 'utf8'));
+    die(`Already uploaded on ${r.at} as ${r.state} (video ${r.video_id}). Use --force to upload again.`);
+  }
+  const caption = v.post?.caption ?? v.title;
+  let state = 'DRAFT', extra = {};
+  if (flags.now) state = 'PUBLISHED';
+  if (flags.schedule) {
+    const t = Math.floor(new Date(flags.schedule).getTime() / 1000);
+    if (!t || t < Date.now() / 1000 + 600) die('--schedule needs a future date/time at least 10 minutes ahead, e.g. --schedule=2027-01-05T18:00+06:00');
+    state = 'SCHEDULED'; extra = {scheduled_publish_time: String(t)};
+  }
+  const me = await graph('GET', 'me', {fields: 'id,name'}, token);
+  if (me.id !== page) die(`FB_PAGE_TOKEN belongs to "${me.name}", not page ${page}. Put the Page token (from me/accounts) in FB_PAGE_TOKEN.`);
+  const size = fs.statSync(mp4).size;
+  console.log(`→ ${me.name}: uploading ${path.basename(mp4)} (${(size / 1e6).toFixed(1)} MB) as ${state}`);
+  if (flags['dry-run']) {console.log('  (dry run: token and files OK, nothing uploaded)\n  caption:\n' + caption.replace(/^/gm, '    ')); return;}
+  const start = await graph('POST', `${page}/video_reels`, {upload_phase: 'start'}, token);
+  const up = await fetch(start.upload_url ?? `https://rupload.facebook.com/video-upload/v23.0/${start.video_id}`, {
+    method: 'POST', headers: {Authorization: `OAuth ${token}`, offset: '0', file_size: String(size)}, body: fs.readFileSync(mp4)});
+  const uj = await up.json();
+  if (!uj.success) throw new Error('Upload failed: ' + JSON.stringify(uj));
+  await graph('POST', `${page}/video_reels`, {upload_phase: 'finish', video_id: start.video_id, video_state: state, description: caption, ...extra}, token);
+  let status = null;
+  for (let i = 0; i < 40; i++) {       // wait for Facebook to process the upload (up to ~4 min)
+    status = (await graph('GET', start.video_id, {fields: 'status'}, token)).status;
+    const ph = status?.processing_phase?.status, err = status?.processing_phase?.error ?? status?.publishing_phase?.error;
+    if (err) throw new Error('Facebook processing error: ' + JSON.stringify(err));
+    if (ph === 'complete' || status?.video_status === 'ready') break;
+    await new Promise((r) => setTimeout(r, 6000));
+  }
+  const rec = {video_id: start.video_id, state, at: new Date().toISOString(), page: me.name, caption, ...(extra.scheduled_publish_time ? {scheduled_for: flags.schedule} : {}),
+    link: `https://www.facebook.com/reel/${start.video_id}`, status: status?.video_status};
+  fs.writeFileSync(record, JSON.stringify(rec, null, 2));
+  console.log(`✔ ${state === 'DRAFT' ? 'saved as a draft — review and publish it in Meta Business Suite → Content' : state === 'SCHEDULED' ? 'scheduled for ' + flags.schedule : 'published'}\n  video id: ${start.video_id}\n  link: ${rec.link}\n  record: ${record}`);
+}
 
 // ---------- locating drafts ----------
 function locate(s) {
@@ -43,6 +105,7 @@ function validate(v, loc) {
   const isColor = (c) => typeof c === 'string' && /^#[0-9a-fA-F]{6}$/.test(c);
 
   if (typeof v.title !== 'string') err('title', 'required string');
+  if (v.post !== undefined && (typeof v.post !== 'object' || typeof v.post.caption !== 'string')) err('post', 'must be {"caption": "..."} (the Reel caption used by publish)');
   if (v.bpm !== undefined && (typeof v.bpm !== 'number' || v.bpm < 60 || v.bpm > 200)) err('bpm', 'number 60-200');
   if (v.music && !fs.existsSync(path.join(loc.dir, v.music))) err('music', `file not found in ${path.relative(ROOT, loc.dir)}: ${v.music}`);
   if (v.beatsFile) {
@@ -216,12 +279,17 @@ async function main() {
       const composition = await selectComposition({serveUrl, id: 'ClayVideo', inputProps, chromiumOptions, logLevel: 'error'});
       const outputLocation = path.join(loc.out, `${slug}.mp4`);
       let last = -1;
-      await renderMedia({composition, serveUrl, codec: 'h264', outputLocation, inputProps, chromiumOptions, imageFormat: 'jpeg', logLevel: 'error',
+      // upload-quality master: near-lossless frames, standard yuv420p colour, high-quality H.264 + 320k AAC (Facebook/Instagram re-encode from this)
+      await renderMedia({composition, serveUrl, codec: 'h264', outputLocation, inputProps, chromiumOptions, imageFormat: 'jpeg', jpegQuality: 95,
+        pixelFormat: 'yuv420p', colorSpace: 'bt709', crf: 16, audioBitrate: '320k', x264Preset: 'slow', logLevel: 'error',
         onProgress: ({progress}) => {const p = Math.floor(progress * 10); if (p !== last) {last = p; process.stdout.write(`  ${p * 10}%\n`);}}});
       const f0 = sceneFrames(v)[0];
       await renderStill({composition, serveUrl, output: path.join(loc.out, 'cover.jpg'), frame: f0.end - 3, inputProps, chromiumOptions, imageFormat: 'jpeg', logLevel: 'error'});
       console.log(`✔ video: ${outputLocation}\n✔ cover: ${path.join(loc.out, 'cover.jpg')}`);
       break;
+    }
+    case 'publish': {
+      const loc = locate(slug); const v = checked(loc); await publish(loc, v); break;
     }
     case 'list': {
       const ls = (d) => (fs.existsSync(d) ? fs.readdirSync(d).filter((x) => fs.existsSync(path.join(d, x, 'video.json'))) : []);
@@ -246,6 +314,8 @@ async function main() {
   validate <slug>                 check a draft against the catalog
   preview <slug> [--scenes=0,3]   render one still per scene + drafts/<slug>/preview/sheet.jpg
   render <slug>                   render drafts/<slug>/<slug>.mp4 and cover.jpg
+  publish <slug> [--now | --schedule=<ISO time>] [--dry-run] [--force]
+                                  upload the video as a Facebook Reel (default: a private draft to review)
   list                            list drafts and examples
   clean <slug> | clean --all      delete draft folder(s)`);
   }
