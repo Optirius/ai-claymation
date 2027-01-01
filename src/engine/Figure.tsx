@@ -67,15 +67,15 @@ export const Weapon: React.FC<{w: string; c: (x: string) => string; t: number}> 
     case 'rifle': {  // Lee-Enfield No.4 style: wooden full stock, steel receiver, box magazine. Hand = trigger at y 0, muzzle at -y, top = +z.
       const wood = c('#7a4a26'), wood2 = c('#8a5630'), steel = c('#2f3236');
       return <>
-        <Part g="box" c={wood} p={[0, 0.36, -0.03]} s={[0.055, 0.36, 0.115]} r={[0.06, 0, 0]} />
+        <Part g="box" c={wood} p={[0, 0.34, -0.03]} s={[0.056, 0.4, 0.115]} r={[0.06, 0, 0]} />
         <Part g="box" c={c('#3a2a1e')} p={[0, 0.545, -0.045]} s={[0.058, 0.02, 0.125]} />
-        <Part g="box" c={wood} p={[0, 0.1, -0.02]} s={[0.048, 0.18, 0.07]} />
-        <Part g="box" c={steel} p={[0, -0.1, 0.018]} s={[0.05, 0.24, 0.065]} />
+        <Part g="box" c={wood} p={[0, 0.12, -0.022]} s={[0.05, 0.3, 0.08]} />
+        <Part g="box" c={steel} p={[0, -0.1, 0.012]} s={[0.054, 0.3, 0.07]} />
         <Part g="cyl" c={steel} p={[0.045, -0.02, 0.04]} s={[0.012, 0.05, 0.012]} r={[0, 0, Math.PI / 2]} />
         <Part g="sphere" c={steel} p={[0.072, -0.02, 0.035]} s={0.018} />
         <Part g="box" c={steel} p={[0, -0.13, -0.055]} s={[0.04, 0.11, 0.07]} />
         <Part g="box" c={steel} p={[0, 0.02, -0.065]} s={[0.012, 0.07, 0.04]} />
-        <Part g="box" c={wood2} p={[0, -0.5, 0]} s={[0.054, 0.56, 0.058]} />
+        <Part g="box" c={wood2} p={[0, -0.48, 0.0]} s={[0.056, 0.6, 0.062]} />
         <Part g="box" c={wood} p={[0, -0.46, 0.04]} s={[0.042, 0.44, 0.026]} />
         {[-0.3, -0.72].map((y) => <Part key={y} g="box" c={steel} p={[0, y, 0.005]} s={[0.06, 0.025, 0.075]} />)}
         <Part g="cyl" c={steel} p={[0, -0.87, 0.02]} s={[0.015, 0.26, 0.015]} />
@@ -83,13 +83,30 @@ export const Weapon: React.FC<{w: string; c: (x: string) => string; t: number}> 
         <Part g="box" c={steel} p={[0, -0.04, 0.06]} s={[0.03, 0.04, 0.02]} />
       </>;
     }
+    case 'slr': {  // 7.62 self-loading rifle (FN FAL pattern): wooden stock/handguard, black receiver, carry handle, box magazine, flash hider.
+      const wood = c('#6e4424'), blk = c('#222427');
+      return <>
+        <Part g="box" c={wood} p={[0, 0.3, -0.02]} s={[0.052, 0.4, 0.1]} r={[0.04, 0, 0]} />
+        <Part g="box" c={c('#1a1a1a')} p={[0, 0.51, -0.03]} s={[0.054, 0.02, 0.11]} />
+        <Part g="box" c={blk} p={[0, 0.02, -0.09]} s={[0.04, 0.09, 0.05]} r={[0.35, 0, 0]} />
+        <Part g="box" c={blk} p={[0, -0.08, 0.012]} s={[0.058, 0.42, 0.078]} />
+        <Part g="box" c={blk} p={[0, -0.12, -0.075]} s={[0.04, 0.13, 0.08]} r={[-0.12, 0, 0]} />
+        <Part g="box" c={blk} p={[0, -0.1, 0.085]} s={[0.018, 0.16, 0.02]} />
+        <Part g="box" c={blk} p={[0, -0.03, 0.065]} s={[0.018, 0.02, 0.04]} />
+        <Part g="box" c={blk} p={[0, -0.17, 0.065]} s={[0.018, 0.02, 0.04]} />
+        <Part g="box" c={wood} p={[0, -0.42, 0.01]} s={[0.06, 0.34, 0.072]} />
+        <Part g="cyl" c={blk} p={[0, -0.72, 0.02]} s={[0.016, 0.34, 0.016]} />
+        <Part g="box" c={blk} p={[0, -0.78, 0.05]} s={[0.012, 0.04, 0.035]} />
+        <Part g="cyl" c={blk} p={[0, -0.92, 0.02]} s={[0.022, 0.08, 0.022]} />
+      </>;
+    }
     case 'lmg': {  // Bren gun: curved top magazine, carry handle, conical flash hider, bipod.
       const gun = c('#353a33'), dark = c('#24272a');
       return <>
-        <Part g="box" c={dark} p={[0, 0.36, -0.01]} s={[0.055, 0.3, 0.11]} />
+        <Part g="box" c={dark} p={[0, 0.32, -0.01]} s={[0.058, 0.38, 0.11]} />
         <Part g="box" c={dark} p={[0, 0.52, -0.01]} s={[0.06, 0.03, 0.13]} />
         <Part g="box" c={c('#4a3424')} p={[0, 0.02, -0.08]} s={[0.04, 0.1, 0.055]} r={[0.35, 0, 0]} />
-        <Part g="box" c={gun} p={[0, -0.13, 0]} s={[0.07, 0.44, 0.1]} />
+        <Part g="box" c={gun} p={[0, -0.1, 0]} s={[0.072, 0.52, 0.1]} />
         <Part g="box" c={gun} p={[0, -0.06, 0.13]} s={[0.03, 0.08, 0.16]} r={[-0.15, 0, 0]} />
         <Part g="box" c={gun} p={[0, -0.13, 0.19]} s={[0.03, 0.09, 0.12]} r={[-0.45, 0, 0]} />
         <Part g="box" c={dark} p={[0, -0.4, 0.085]} s={[0.02, 0.1, 0.04]} />
@@ -187,10 +204,15 @@ export const Hat: React.FC<{s: Style; c: (x: string) => string; R: number; sil: 
       {[-1, 1].map((x) => <Part key={x} g="box" c={hc} p={[x * 0.42, -0.5, 0.05]} s={[0.18, 0.7, 0.14]} />)}
       {!sil && [-0.1, 0.1].map((y) => <Part key={y} g="box" c="#2446a8" p={[0, 0.15 + y, 0.46]} s={[0.7, 0.04, 0.05]} />)}
     </group>;
-    case 'beret': return <group position={[0, R * 0.78, 0]}>
-      <Part g="sphere" c={hc} s={[0.5, 0.16, 0.5]} r={[0, 0, 0.18]} p={[0.06, 0, -0.02]} />
-      <Part g="cyl" c={hc} p={[0, -0.08, 0]} s={[0.44, 0.06, 0.46]} />
-    </group>;
+    case 'beret': {  // soft cap, pulled down over the wearer's right ear (-x), badge over the left eye
+      const rim = c(s.hatColor === '#151515' ? '#1c1d1e' : s.hatColor);
+      return <group position={[0, R * 0.7, -0.02]} rotation={[-0.14, 0, 0.32]}>
+        <Part g="sphere" c={hc} s={[0.53, 0.14, 0.5]} p={[-0.1, 0.03, -0.02]} />
+        <Part g="sphere" c={hc} s={[0.3, 0.1, 0.32]} p={[-0.36, -0.02, 0]} r={[0, 0, 0.35]} />
+        <Part g="cyl" c={rim} p={[0, -0.05, 0]} s={[0.41, 0.05, 0.43]} />
+        {!sil && <Part g="box" c="#c9a24a" e="#3a2a00" p={[0.17, -0.0, 0.39]} s={[0.075, 0.09, 0.025]} r={[0, 0.4, 0]} />}
+      </group>;
+    }
     case 'flower': return <Part g="sphere" c={c(s.hatColor === '#151515' ? '#e0262b' : s.hatColor)} p={[0.34, R * 0.55, 0.12]} s={[0.12, 0.12, 0.06]} />;
     default: return null;
   }

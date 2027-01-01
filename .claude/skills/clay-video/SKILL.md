@@ -64,6 +64,24 @@ deletes drafts. Only do that when the user asks.
 - A detailed storyboard from the user maps onto scenes: convert its times to beats (2 beats = 1 s at 120 BPM), use its character descriptions for `characters`, its shot list for `cameras`, and its emotional arc for `energy` (0 for quiet moments, which also quiet the generated music). Ignore its audio notes: music always comes from this skill.
 - End with a `card` scene for a name/date title when the story calls for one.
 
+## Changing models, props or the engine: generate → screenshot → verify → then move on
+
+Never trust model code by reading it. Every change to a figure, weapon, hat, prop, set or edit effect is checked visually
+before anything else builds on it:
+
+1. **Generate**: make the change in `src/engine/`.
+2. **Screenshot**: render stills of just that thing with a throwaway test draft (e.g. `drafts/_modeltest/video.json`:
+   one scene per item, `cameras` giving a **front close-up, a side view and a full-body** shot; weapons from the side in
+   `aim`, `kneel_aim` and carry poses), then `node scripts/cli.mjs preview _modeltest`.
+3. **Verify**: open `drafts/_modeltest/preview/sheet.jpg` and check it like a viewer would: gaps between parts, parts
+   floating or poking through (hair through hats), wrong direction (guns must point at the target), odd proportions,
+   blobby or "makeup" faces, colours merging (a black hat on black hair reads as hair). Compare with any reference image.
+4. **Fix and repeat** steps 1–3 until it looks right. Only then re-render real videos.
+5. Also preview every scene of a video before the final render; check that the subject of each shot is actually
+   visible (no smoke, burst or figure blocking the lens, no empty frames) and the contact sheet after it.
+
+Delete the test draft when done (`node scripts/cli.mjs clean _modeltest`).
+
 ## Python
 
 Always run Python helpers with **uv** (`uv run tools/<script>.py`). They declare their own dependencies. Never use bare `python`/`pip`.

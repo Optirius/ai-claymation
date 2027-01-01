@@ -1,12 +1,117 @@
 {
-  "sets": ["palace", "field", "snow", "city", "desert", "village", "jungle", "room", "paddy"],
-  "moods": ["interior", "day", "warm", "smoky", "sunset", "fire", "cold", "night", "mist", "memorial", "dawn"],
-  "particles": ["confetti", "embers", "snow", "rain"],
-  "actions": ["idle", "march", "run", "fight", "shiver", "trudge", "cheer", "point", "napoleon", "smug", "shocked", "fallen", "sad", "angry", "wave", "aim", "kneel_aim", "kneel", "crouch", "halt", "salute", "determined"],
-  "props": ["fire", "smoke", "hut", "tent", "cannon", "pedestal", "flag", "tree", "palm", "rock", "table", "pyramid", "cathedral", "bush", "log", "burst", "mortar", "rifle", "sandbags"],
-  "hats": ["none", "bicorne", "tricorne", "shako", "crown", "helmet", "roman_helmet", "knight_helmet", "viking_helmet", "kabuto", "cap", "tophat", "straw", "turban", "nemes", "beret", "flower"],
-  "hairStyles": ["short", "long", "bun", "bald"],
-  "weapons": ["none", "musket", "spear", "sword", "axe", "pistol", "torch", "staff", "rifle", "lmg"],
+  "sets": [
+    "palace",
+    "field",
+    "snow",
+    "city",
+    "desert",
+    "village",
+    "jungle",
+    "room",
+    "paddy"
+  ],
+  "moods": [
+    "interior",
+    "day",
+    "warm",
+    "smoky",
+    "sunset",
+    "fire",
+    "cold",
+    "night",
+    "mist",
+    "memorial",
+    "dawn"
+  ],
+  "particles": [
+    "confetti",
+    "embers",
+    "snow",
+    "rain"
+  ],
+  "actions": [
+    "idle",
+    "march",
+    "run",
+    "fight",
+    "shiver",
+    "trudge",
+    "cheer",
+    "point",
+    "napoleon",
+    "smug",
+    "shocked",
+    "fallen",
+    "sad",
+    "angry",
+    "wave",
+    "aim",
+    "kneel_aim",
+    "kneel",
+    "crouch",
+    "halt",
+    "salute",
+    "determined"
+  ],
+  "props": [
+    "fire",
+    "smoke",
+    "hut",
+    "tent",
+    "cannon",
+    "pedestal",
+    "flag",
+    "tree",
+    "palm",
+    "rock",
+    "table",
+    "pyramid",
+    "cathedral",
+    "bush",
+    "log",
+    "burst",
+    "mortar",
+    "rifle",
+    "sandbags"
+  ],
+  "hats": [
+    "none",
+    "bicorne",
+    "tricorne",
+    "shako",
+    "crown",
+    "helmet",
+    "roman_helmet",
+    "knight_helmet",
+    "viking_helmet",
+    "kabuto",
+    "cap",
+    "tophat",
+    "straw",
+    "turban",
+    "nemes",
+    "beret",
+    "flower"
+  ],
+  "hairStyles": [
+    "short",
+    "long",
+    "bun",
+    "bald"
+  ],
+  "weapons": [
+    "none",
+    "musket",
+    "spear",
+    "sword",
+    "axe",
+    "pistol",
+    "torch",
+    "staff",
+    "rifle",
+    "lmg",
+    "slr"
+  ],
   "styleDefaults": {
     "build": "human",
     "girth": 1,
@@ -27,7 +132,8 @@
     "beard": false,
     "dress": false,
     "cape": null,
-    "scale": 1
+    "scale": 1,
+    "face": "round"
   },
   "presets": {
     "napoleon": {
@@ -200,5 +306,8 @@
       "weapon": "staff"
     }
   },
-  "builds": ["human", "chibi"]
+  "builds": [
+    "human",
+    "chibi"
+  ]
 }

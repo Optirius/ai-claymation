@@ -37,7 +37,7 @@ export function mat(color: string, emissive?: string, opacity = 1) {
   let m = mats.get(key);
   if (!m) {
     m = new THREE.MeshStandardMaterial({
-      color, roughness: 0.78, metalness: 0, bumpMap: clayTexture(), bumpScale: 1.6,
+      color, roughness: 0.78, metalness: 0, bumpMap: clayTexture(), bumpScale: 0.35,
       emissive: emissive ?? '#000000', emissiveIntensity: emissive ? 2.2 : 0,
       transparent: opacity < 1, opacity, depthWrite: opacity >= 1,
     });
