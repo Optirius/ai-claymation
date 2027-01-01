@@ -9,7 +9,8 @@
     "jungle",
     "room",
     "paddy",
-    "lake"
+    "lake",
+    "tea"
   ],
   "moods": [
     "interior",
@@ -22,7 +23,8 @@
     "night",
     "mist",
     "memorial",
-    "dawn"
+    "dawn",
+    "predawn"
   ],
   "particles": [
     "confetti",
@@ -52,7 +54,9 @@
     "crouch",
     "halt",
     "salute",
-    "determined"
+    "determined",
+    "crawl",
+    "throw"
   ],
   "props": [
     "fire",
@@ -77,7 +81,11 @@
     "splash",
     "speedboat",
     "launch",
-    "grave"
+    "grave",
+    "mine",
+    "grenade",
+    "bunker",
+    "coffin"
   ],
   "hats": [
     "none",

@@ -8,7 +8,7 @@ import type {Action, Style} from './types';
 // Face centre stays at y ≈ 2.08 so camera recipes work for both builds.
 type Face = 'neutral' | 'smug' | 'shocked' | 'happy' | 'angry' | 'worried' | 'determined' | 'pain';
 type HP = {tL: number; tR: number; kL: number; kR: number; aLx: number; aLo: number; eL: number; aRx: number; aRo: number; eR: number;
-  lean: number; dy: number; bob: number; jx: number; fwd: number; lie: boolean; wrot: number; weapon: boolean;
+  lean: number; dy: number; bob: number; jx: number; fwd: number; lie: boolean; prone: boolean; nade: boolean; wrot: number; weapon: boolean;
   headTilt: number; headYaw: number; face: Face; flash: boolean};
 
 const HIP = 1.02, THIGH = 0.47, SHIN = 0.47;
@@ -17,7 +17,7 @@ const CROUCH = {tL: -1.25, kL: 1.95, tR: -0.7, kR: 1.7, dy: -0.42};
 
 function humanPose(a: Action, t: number, ph: number, armed: boolean): HP {
   const P: HP = {tL: 0, tR: 0, kL: 0.05, kR: 0.05, aLx: 0.05, aLo: 0.1, eL: -0.15, aRx: armed ? -0.35 : 0.05, aRo: 0.1, eR: armed ? -1.1 : -0.15,
-    lean: 0, dy: 0, bob: 0.01 * Math.sin(t * 2.5 + ph), jx: 0, fwd: 0, lie: false, wrot: -2.15, weapon: armed,
+    lean: 0, dy: 0, bob: 0.01 * Math.sin(t * 2.5 + ph), jx: 0, fwd: 0, lie: false, prone: false, nade: false, wrot: -2.15, weapon: armed,
     headTilt: 0, headYaw: 0, face: 'neutral', flash: false};
   const aimArms = () => {P.aRx = -1.3; P.eR = -0.35; P.aRo = -0.15; P.aLx = -1.35; P.aLo = -0.45; P.eL = -0.55; P.wrot = 0.05;
     P.face = 'determined'; P.headTilt = 0.08; P.flash = armed && ((t * 5 + ph) % 1) < 0.22; };
@@ -50,6 +50,12 @@ function humanPose(a: Action, t: number, ph: number, armed: boolean): HP {
     case 'angry': P.aLx = P.aRx = -0.4; P.eL = P.eR = -1.2; P.aLo = P.aRo = 0.2; P.lean = 0.1; P.face = 'angry'; break;
     case 'sad': P.headTilt = 0.35; P.lean = 0.08; P.face = 'worried'; P.weapon = false; break;
     case 'shocked': P.aLx = P.aRx = -2.5; P.aLo = P.aRo = -0.3; P.eL = P.eR = -1.6; P.lean = -0.1; P.weapon = false; P.face = 'shocked'; break;
+    case 'crawl': {const s = Math.sin(t * 4.2 + ph); P.prone = true; P.weapon = false; P.lean = -0.28; P.headTilt = -0.95; P.headYaw = s * 0.08;   // flat on the belly, elbow over elbow
+      P.aLx = -2.55 - s * 0.35; P.aRx = -2.55 + s * 0.35; P.eL = -0.75 + s * 0.35; P.eR = -0.75 - s * 0.35; P.aLo = P.aRo = 0.3;
+      P.tL = -0.1 - Math.max(0, s) * 0.45; P.tR = -0.1 - Math.max(0, -s) * 0.45; P.kL = 0.15 + Math.max(0, s) * 0.7; P.kR = 0.15 + Math.max(0, -s) * 0.7; P.bob = 0.02 * Math.abs(s); P.fwd = s * 0.04; P.face = 'determined'; break;}
+    case 'throw': {const u = (t % 1.8) / 1.8, k = (a0: number, b0: number) => {const q = Math.max(0, Math.min(1, (u - a0) / (b0 - a0))); return q * q * (3 - 2 * q);};   // grenade: wind up, release at a quarter of the 3-beat cycle, follow through
+      const w = k(0, 0.16), r = k(0.18, 0.27), d = k(0.5, 0.95); P.weapon = false; P.tL = -0.45; P.kL = 0.35; P.tR = 0.4; P.kR = 0.25; P.dy = -0.06;
+      P.aRx = -0.4 - 2.9 * w + 2.3 * r + 0.6 * d; P.eR = -1.5 * w + 1.3 * r - 0.3 * d; P.aRo = 0.25; P.aLx = -1.4 * w + 1.1 * r; P.eL = -0.3; P.lean = -0.22 * w + 0.6 * r - 0.3 * d; P.nade = u < 0.25; P.face = 'angry'; break;}
     case 'fallen': P.lie = true; P.aLo = 1.2; P.aRo = 0.9; P.weapon = false; P.face = 'pain'; break;
   }
   // aiming: solve the gun pitch so the barrel is level whatever the arm angle and body lean
@@ -159,6 +165,7 @@ export const HumanFigure: React.FC<{style: Style; action: Action; t: number; ph?
         <Part g="box" c={c(k.skin)} p={[0, -0.34, 0.01]} s={[0.085, 0.1, 0.05]} />
         <Part g="capsule" c={c(k.skin)} p={[0, -0.395, 0.022]} s={[0.078, 0.028, 0.045]} r={[0.5, 0, Math.PI / 2]} />
         <Part g="capsule" c={c(k.skin)} p={[-s * 0.045, -0.315, 0.03]} s={[0.026, 0.035, 0.026]} r={[0.3, 0, s * 0.55]} />
+        {s === -1 && P.nade && <Part g="sphere" c={c('#3c4a2a')} p={[0, -0.42, 0.05]} s={[0.065, 0.085, 0.065]} />}
         {s === -1 && P.weapon && !aimRig && (
           <group position={[0, -0.32, 0.02]} rotation={[P.wrot - Math.PI / 2 - el, 0, 0]} scale={GS}>
             <group rotation={[Math.PI / 2, 0, 0]}>{gunNode}</group>
@@ -280,6 +287,7 @@ export const HumanFigure: React.FC<{style: Style; action: Action; t: number; ph?
     <group scale={k.scale}>
       {P.lie
         ? <group position={[0, 0.2, 0.9]} rotation={[-Math.PI / 2, 0, 0.3]}>{body}</group>
+        : P.prone ? <group position={[0, 0.17 + P.bob, -1.1 + P.fwd]} rotation={[Math.PI / 2, 0, 0]}>{body}</group>
         : <group position={[P.jx, P.bob, P.fwd]}>{body}</group>}
     </group>
   );

@@ -37,7 +37,7 @@ function pose(a: Action, t: number, ph: number, armed: boolean): Pose {
     case 'shocked': P.aLx = P.aRx = -2.7; P.aLo = P.aRo = -0.35; P.lean = -0.12; P.jx = Math.sin(t * 60) * 0.02;
       P.weapon = false; P.face = 'shocked'; break;
     case 'aim': case 'kneel_aim': P.aRx = -1.35; P.aLx = -1.25; P.aLo = -0.35; P.wrot = 0; P.face = 'angry'; break;
-    case 'kneel': case 'crouch': P.lean = 0.3; P.bob = -0.25; P.headTilt = 0.3; P.face = 'worried'; P.weapon = false; break;
+    case 'kneel': case 'crouch': case 'crawl': case 'throw': P.lean = 0.3; P.bob = -0.25; P.headTilt = 0.3; P.face = 'worried'; P.weapon = false; break;
     case 'halt': P.aLx = -2.8; P.face = 'angry'; break;
     case 'salute': P.aRx = -2.2; P.aRo = 0.9; P.weapon = false; break;
     case 'determined': P.face = 'angry'; break;

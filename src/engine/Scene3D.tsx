@@ -18,12 +18,13 @@ const MOODS: Record<string, Mood> = {
   fire:     {sky: '#2a0e08', fog: '#4d1c0c', near: 10, far: 55, hs: '#ff8d50', hg: '#230906', hemi: 0.9, sun: 1.1, sc: '#ff9a5a'},
   cold:     {sky: '#b5c5d6', fog: '#c8d5e2', near: 8, far: 55, hs: '#e4eefa', hg: '#8da3b8', hemi: 1.5, sun: 1.5, sc: '#d4e4ff'},
   night:    {sky: '#0e1430', fog: '#141c3a', near: 10, far: 55, hs: '#6f86c8', hg: '#0a0c18', hemi: 0.8, sun: 1.2, sc: '#9fb4ff'},
+  predawn:  {sky: '#3f5c84', fog: '#4b688c', near: 12, far: 62, hs: '#c2d0ea', hg: '#3a4250', hemi: 1.5, sun: 2.4, sc: '#c4d6ff', dir: [-8, 12, 10]},
   mist:     {sky: '#cdd5cc', fog: '#d4dbd2', near: 4, far: 40, hs: '#f2f4ee', hg: '#6f7a5a', hemi: 1.5, sun: 1.5, sc: '#fff0d0'},
   memorial: {sky: '#0c1a12', fog: '#0c1a12', near: 9, far: 34, hs: '#a8c8b0', hg: '#1a2a1e', hemi: 1.1, sun: 4.5, sc: '#ffc46a', dir: [-4, 7, -10]},
   dawn:     {sky: '#f4b36c', fog: '#f1c28a', near: 14, far: 90, hs: '#ffe2b8', hg: '#4f4430', hemi: 1.3, sun: 3.4, sc: '#ffc070', dir: [-12, 6, -12]},
 };
-const SET_DEFAULT: Record<string, string> = {palace: 'interior', field: 'day', snow: 'cold', city: 'warm', desert: 'warm', village: 'day', jungle: 'day', room: 'interior', paddy: 'day', lake: 'day'};
-const GROUND: Record<string, string> = {palace: '#cfae7c', field: '#86b04f', snow: '#edf2f7', city: '#b09a7c', desert: '#e2c289', village: '#8fae5a', jungle: '#557f34', room: '#8a5a3a', paddy: '#6f8a3e', lake: '#64813a'};
+const SET_DEFAULT: Record<string, string> = {palace: 'interior', field: 'day', snow: 'cold', city: 'warm', desert: 'warm', village: 'day', jungle: 'day', room: 'interior', paddy: 'day', lake: 'day', tea: 'day'};
+const GROUND: Record<string, string> = {palace: '#cfae7c', field: '#86b04f', snow: '#edf2f7', city: '#b09a7c', desert: '#e2c289', village: '#8fae5a', jungle: '#557f34', room: '#8a5a3a', paddy: '#6f8a3e', lake: '#64813a', tea: '#5d7a38'};
 
 const ease = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
 const lerp3 = (a: V3, b: V3, p: number): V3 => [a[0] + (b[0] - a[0]) * p, a[1] + (b[1] - a[1]) * p, a[2] + (b[2] - a[2]) * p];
@@ -128,6 +129,46 @@ const Flag: React.FC<{at: [number, number]; s?: number; colors: string[]; t: num
       <mesh geometry={geom} material={material} position={[0.04, 4.45, 0]} castShadow receiveShadow />
     </group>
   );
+};
+/** design painted for flags and draped cloth */
+function flagMaterial(colors: string[]) {
+  const cv = document.createElement('canvas'); cv.width = 1000; cv.height = 600; const q = cv.getContext('2d')!;
+  if (colors.length === 2) {q.fillStyle = colors[0]; q.fillRect(0, 0, 1000, 600); q.fillStyle = colors[1]; q.beginPath(); q.arc(450, 300, 200, 0, Math.PI * 2); q.fill();}
+  else colors.forEach((col, i) => {q.fillStyle = col; q.fillRect((i * 1000) / colors.length, 0, 1000 / colors.length + 1, 600);});
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+  return new THREE.MeshStandardMaterial({map: tex, side: THREE.DoubleSide, roughness: 0.85, bumpMap: clayTexture(), bumpScale: 0.4});
+}
+/** coffin on trestles, draped with the flag (long side along x at facing 0) */
+const Coffin: React.FC<{at: [number, number]; s?: number; facing?: number; colors: string[]}> = ({at, s = 1, facing = 0, colors}) => {
+  const m = React.useMemo(() => flagMaterial(colors), [colors.join()]);
+  return <group position={[at[0], 0, at[1]]} scale={s} rotation={[0, (facing * Math.PI) / 180, 0]}>
+    {[-0.85, 0.85].map((x) => <React.Fragment key={x}><Part g="box" c="#6b4a2e" p={[x, 0.3, 0]} s={[0.12, 0.6, 0.9]} /></React.Fragment>)}
+    <Part g="box" c="#7a5434" p={[0, 0.85, 0]} s={[2.5, 0.55, 0.85]} />
+    <Part g="box" c={colors[0]} p={[0, 0.98, 0]} s={[2.3, 0.46, 0.93]} />
+    <mesh material={m} position={[0, 1.215, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow><planeGeometry args={[2.2, 0.86]} /></mesh>
+    <mesh material={m} position={[0, 0.98, 0.472]} receiveShadow><planeGeometry args={[2.2, 0.4]} /></mesh>
+  </group>;
+};
+/** machine-gun bunker: sandbag wall, firing slit, log roof under earth. Slit faces +z at facing 0; `off` = second at which the gun falls silent. */
+const Bunker: React.FC<{p: Prop; t: number; i: number}> = ({p, t, i}) => {
+  const live = p.off === undefined || t < p.off;
+  return <group position={[p.at[0], 0, p.at[1]]} scale={p.s ?? 1} rotation={[0, ((p.facing ?? 0) * Math.PI) / 180, 0]}>
+    {[0, 1, 2, 3].flatMap((row) => [0, 1, 2, 3, 4, 5].map((j) => <Part key={`${row}${j}`} g="capsule" c={(row + j) % 3 ? '#a8966e' : '#9a8860'} p={[(j - 2.5 + (row % 2) * 0.3) * 0.72, 0.16 + row * 0.27, 1.25]} s={[0.32, 0.36, 0.42]} r={[0, 0, Math.PI / 2]} />))}
+    {[-1, 1].flatMap((sd) => [0, 1, 2, 3, 4, 5, 6].flatMap((row) => [0, 1].map((j) => <Part key={`s${sd}${row}${j}`} g="capsule" c="#9a8860" p={[sd * 2.05, 0.16 + row * 0.27, 0.75 - j * 0.9]} s={[0.36, 0.5, 0.34]} r={[Math.PI / 2, 0, 0]} />)))}
+    <Part g="box" c="#6a4426" e={live ? '#4a2208' : undefined} p={[0, 1, -0.9]} s={[4, 2, 0.3]} />
+    {Array.from({length: 9}).map((_, j) => <Part key={`l${j}`} g="cyl" c={j % 2 ? '#5f4329' : '#6b4d30'} p={[-2.1 + j * 0.525, 2.02, 0.35]} s={[0.17, 2.7, 0.17]} r={[Math.PI / 2, 0, 0]} />)}
+    <Part g="sphere" c="#5c5a30" p={[0, 2.1, 0.1]} s={[2.5, 0.62, 1.35]} />
+    {[-1.3, -0.2, 1.1].map((x, j) => <Part key={`v${j}`} g="sphere" c={j % 2 ? '#4f7a34' : '#5d8a3c'} p={[x, 2.62 - Math.abs(x) * 0.1, 0.3]} s={[0.5, 0.25, 0.4]} />)}
+    {live ? [-0.75, 0.7].map((x, j) => <group key={j} position={[x, -0.02, 0.1]}><Figure style={{...CREW, weapon: j ? 'rifle' : 'lmg'} as any} action="kneel_aim" t={t} ph={j * 2.2 + i} seed={950 + i * 7 + j} silhouette wobble={false} /></group>) : <Smoke at={[0, 1.1]} s={0.8} t={t} />}
+    {live && ((t * 9) % 1) < 0.45 && <><Part g="sphere" c="#ffe2a0" e="#ffb040" p={[-0.9, 1.52, 1.7]} s={[0.16, 0.16, 0.32]} shadow={false} /><pointLight color="#ffb060" intensity={22} distance={9} position={[-0.9, 1.5, 2.1]} /></>}
+  </group>;
+};
+/** hand grenade: flies from `at` to `to`, landing and exploding at second `delay` */
+const Grenade: React.FC<{p: Prop; t: number}> = ({p, t}) => {
+  const land = p.delay ?? 0.9, fl = 0.76, u = (t - land + fl) / fl, to = p.to ?? p.at, d = Math.hypot(to[0] - p.at[0], to[1] - p.at[1]);
+  if (u < 0) return null;
+  if (u >= 1) return <Mortar at={to} s={p.s ?? 0.7} t={t - land} />;
+  return <Part g="sphere" c="#3c4a2a" p={[p.at[0] + (to[0] - p.at[0]) * u, 2.2 - 1.5 * u + Math.sin(Math.PI * u) * (0.8 + d * 0.16), p.at[1] + (to[1] - p.at[1]) * u]} s={[0.085, 0.11, 0.085]} r={[u * 14, 0, u * 9]} />;
 };
 const Cathedral: React.FC<{at: [number, number]; s?: number}> = ({at, s = 1}) => (
   <group position={[at[0], 0, at[1]]} scale={s}>
@@ -255,6 +296,10 @@ const PropView: React.FC<{p: Prop; t: number; flag: string[]; i: number; prog: n
       {[-1, 1].map((sd) => <Part key={sd} g="cyl" c="#a08a55" p={[sd * 0.85, 0.52, 0]} s={[0.028, 2.9, 0.028]} r={[Math.PI / 2, 0, 0]} />)}
       {[0, 1, 2].map((j) => <Part key={`f${j}`} g="sphere" c={['#f2efe2', '#e8b53a', '#f2efe2'][j]} p={[(j - 1) * 0.2, 0.41 - Math.abs(j - 1) * 0.03, 0.35 + (j % 2) * 0.15]} s={0.07} />)}
     </group>;
+    case 'mine': return <Mortar at={at} s={s} t={t - (p.delay ?? 0)} />;
+    case 'grenade': return <Grenade p={p} t={t} />;
+    case 'bunker': return <Bunker p={p} t={t} i={i} />;
+    case 'coffin': return <Coffin at={at} s={s} facing={p.facing} colors={flag} />;
     case 'mortar': return <Mortar at={at} s={s} t={t - (p.delay ?? 0)} />;
     case 'pedestal': return <group position={[at[0], 0, at[1]]}>
       <Part g="cyl" c="#e8dcc6" p={[0, 0.6 * s, 0]} s={[1.1, 1.2 * s, 1.1]} />
@@ -301,6 +346,19 @@ const Leafy: React.FC<{x: number; z: number; s: number; i: number}> = ({x, z, s,
 
 const SetView: React.FC<{set: string; burning: boolean; flag: string[]; t: number}> = ({set, burning, flag, t}) => {
   switch (set) {
+    case 'tea':   // hill-country tea garden: clipped bushes in rows, shade trees, a shallow stream down the middle (|x| < 0.8)
+      return <>
+        <Part g="box" c="#5f4a30" p={[0, 0.01, -20]} s={[3.1, 0.03, 90]} shadow={false} />
+        <Part g="box" c="#587a78" p={[0, 0.03, -20]} s={[1.5, 0.03, 90]} shadow={false} />
+        {Array.from({length: 46}).map((_, i) => {const sd = i % 2 ? 1 : -1; return <Part key={`bk${i}`} g="sphere" c={i % 3 ? '#6b5436' : '#77715f'} p={[sd * (0.95 + random(`tb${i}`) * 0.35), 0.02, 13 - i * 1.05]} s={[0.35 + random(`tc${i}`) * 0.2, 0.13, 0.5]} shadow={false} />;})}
+        {Array.from({length: 12}).map((_, i) => <Part key={`rp${i}`} g="sphere" c="#a9ccd6" p={[(random(`rp${i}`) - 0.5) * 0.9, 0.05, 11 - ((i * 3.1 - t * 0.5) % 37 + 37) % 37]} s={[0.2, 0.01, 0.05]} shadow={false} />)}
+        {Array.from({length: 24}).flatMap((_, r) => [-1, 1].flatMap((sd) => Array.from({length: 9}).map((__, j) => {const q = random(`te${r}${sd}${j}`);
+          return <Part key={`t${r}${sd}${j}`} g="sphere" c={q < 0.33 ? '#3f7a34' : q < 0.66 ? '#4a8a3a' : '#437f38'} p={[sd * (2.5 + j * 1.28) + (q - 0.5) * 0.2, 0.34, 12 - r * 1.75]} s={[0.68, 0.42 + q * 0.1, 0.6]} />;})))}
+        {scatter('teatree', 20, (x, z) => Math.abs(x) < 4.5 || z > 9).map(([x, z, s], i) => <group key={`st${i}`} position={[x, 0, z]} scale={s}>
+          <Part g="cyl" c="#7a6a52" p={[0, 2.3, 0]} s={[0.12, 4.6, 0.12]} /><Part g="sphere" c={i % 2 ? '#4f7f3c' : '#5a8a44'} p={[0, 4.9, 0]} s={[1.9, 0.65, 1.8]} /><Part g="sphere" c="#548440" p={[0.7, 4.5, 0.3]} s={[1.1, 0.45, 1]} /></group>)}
+        {Array.from({length: 13}).map((_, i) => <Part key={`th${i}`} g="sphere" c={['#3f6b34', '#4a7a3c', '#456f38'][i % 3]} p={[-60 + i * 10, -3, -48 - random(`tg${i}`) * 10]} s={[10, 9 + random(`tk${i}`) * 7, 9]} shadow={false} />)}
+        {Array.from({length: 11}).map((_, i) => <Part key={`tn${i}`} g="sphere" c={i % 2 ? '#456f38' : '#3f6b34'} p={[-50 + i * 10, -3, 34 + (i % 3) * 3]} s={[9, 8 + (i % 4) * 2, 8]} shadow={false} />)}
+      </>;
     case 'lake':   // hill-country lake: grassy bank for z > -4, open water behind it, forested hills all round
       return <>
         <Water t={t} z0={-4} z1={-80} />
@@ -465,7 +523,7 @@ const GroupView: React.FC<{g: Group; gi: number; t: number; p: number; script: V
     const moving = !m.fallen;
     return <group key={i} position={[m.x + (moving ? mx : 0), g.y ?? 0, m.z + (moving ? mz : 0)]}
       rotation={[0, ((g.facing ?? 0) * Math.PI) / 180 + m.yaw * (act === 'fallen' ? 8 : 1), 0]}>
-      <Figure style={style} action={act} t={t} ph={m.ph} seed={gi * 100 + i} silhouette={g.silhouette} wobble={!!script.stopMotion} />
+      <Figure style={style} action={act} t={act === 'throw' ? (t * (script.bpm ?? 100)) / 100 : t} ph={m.ph} seed={gi * 100 + i} silhouette={g.silhouette} wobble={!!script.stopMotion} />
     </group>;
   })}</>;
 };

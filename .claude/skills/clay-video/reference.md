@@ -32,14 +32,14 @@ All option lists live in `src/engine/catalog.json` (the validator uses the same 
 |---|---|---|
 | `beats` | number | length in beats (8 = 4 s at 120 BPM) |
 | `captions` | `[white, red?]` | red line pops in ~45 % through the scene |
-| `set` | `palace` `field` `snow` `city` `desert` `village` `jungle` `room` `paddy` `lake` | backdrop (`lake`: hill-country lake, grassy bank for z > −4, open water beyond, so figures on the bank face 180; `paddy`: rural South-Asian fields, muddy path, palms, huts) |
-| `mood` | `interior` `day` `warm` `smoky` `sunset` `fire` `cold` `night` `mist` `dawn` `memorial` | lighting/sky; `dawn` = golden backlight, `memorial` = dark with golden rim light |
+| `set` | `palace` `field` `snow` `city` `desert` `village` `jungle` `room` `paddy` `lake` `tea` | backdrop (`tea`: hill tea garden, bushes in rows with a shallow stream down the middle; `lake`: hill-country lake, grassy bank for z > −4, open water beyond, so figures on the bank face 180; `paddy`: rural South-Asian fields, muddy path, palms, huts) |
+| `mood` | `interior` `day` `warm` `smoky` `sunset` `fire` `cold` `night` `mist` `dawn` `memorial` | lighting/sky; `dawn` = golden backlight, `predawn` = readable blue night, `memorial` = dark with golden rim light |
 | `camera` | `{from, to, look, lookTo?, fov?}` | eased move from → to while looking at look → lookTo; fov default 38 |
 | `cameras` | camera[] | instead of `camera`: several shots cut evenly across the scene (quick cuts) |
 | `speed` | number | animation speed, e.g. 0.4 = slow motion for an impact |
 | `card` | `{title, subtitle?, color?}` | 2D title card instead of a 3D shot (no set/camera/captions needed); `\n` splits the title |
 | `groups` | Group[] | figures |
-| `props` | `{type, at:[x,z], s?, facing?}[]` | `fire smoke hut tent cannon pedestal flag tree palm rock table pyramid cathedral bush log sandbags rifle burst mortar splash speedboat launch grave`: `burst` = repeating dirt hits from gunfire, `mortar` = one big blast (`delay` seconds), `splash` = shell hits on water, `speedboat`/`launch` = enemy boats with crew (`facing` 0 = bow to camera, `move: [dx, dz]`, `sink` = second it is hit and goes down; divide by nothing but the scene `speed`, and put it on a beat), `flag` waves in `flagColors` |
+| `props` | `{type, at:[x,z], s?, facing?}[]` | `fire smoke hut tent cannon pedestal flag tree palm rock table pyramid cathedral bush log sandbags rifle burst mortar splash speedboat launch grave mine grenade bunker coffin`: `burst` = repeating dirt hits from gunfire, `mortar` = one big blast (`delay` seconds), `mine` = ground blast at `delay`, `grenade` = flies from `at` to `to: [x, z]` and explodes at second `delay`, `bunker` = machine-gun post firing from its slit (`off` = second it falls silent), `coffin` = draped in `flagColors`, `splash` = shell hits on water, `speedboat`/`launch` = enemy boats with crew (`facing` 0 = bow to camera, `move: [dx, dz]`, `sink` = second it is hit and goes down; divide by nothing but the scene `speed`, and put it on a beat), `flag` waves in `flagColors` |
 | `particles` | `confetti` `embers` `snow` `rain` | |
 | `energy` | 0 / 1 / 2 | beat punch strength (see SKILL.md); also picks the music mode |
 | `music` | `quiet` `muffled` `groove` `full` | override the music mode (default: 0 → quiet, 1 → muffled before the first drop, then groove, 2 → full) |
@@ -53,7 +53,7 @@ All option lists live in `src/engine/catalog.json` (the validator uses the same 
 | field | notes |
 |---|---|
 | `kind` | preset or key of `characters` |
-| `action` | `idle march run fight shiver trudge cheer wave point napoleon smug angry sad shocked fallen aim kneel_aim kneel crouch halt salute determined` (`aim`/`kneel_aim` fire with muzzle flashes) |
+| `action` | `idle march run fight shiver trudge cheer wave point napoleon smug angry sad shocked fallen aim kneel_aim kneel crouch halt salute determined crawl throw` (`crawl`: on the belly, combine with `move`; `throw`: a grenade every 3 beats, released 0.75 beat in, so let `grenade` props land on beats 2 and 5; `aim`/`kneel_aim` fire with muzzle flashes) |
 | `at: [x, z]` | position; `y` to stand on something (pedestal top = 1.32) |
 | `facing` | degrees: 0 faces the camera (+z), 90 faces right (+x), −90 left, 180 away |
 | `count`, `formation` | `single` (default for 1), `block` (grid, `cols`, `spacing` 1.4), `line`, `scatter` (`spread`) |
