@@ -1,0 +1,37 @@
+{
+  "sets": ["palace", "field", "snow", "city", "desert", "village", "jungle", "room"],
+  "moods": ["interior", "day", "warm", "smoky", "sunset", "fire", "cold", "night"],
+  "particles": ["confetti", "embers", "snow", "rain"],
+  "actions": ["idle", "march", "run", "fight", "shiver", "trudge", "cheer", "point", "napoleon", "smug", "shocked", "fallen", "sad", "angry", "wave"],
+  "props": ["fire", "smoke", "hut", "tent", "cannon", "pedestal", "flag", "tree", "palm", "rock", "table", "pyramid", "cathedral"],
+  "hats": ["none", "bicorne", "tricorne", "shako", "crown", "helmet", "roman_helmet", "knight_helmet", "viking_helmet", "kabuto", "cap", "tophat", "straw", "turban", "nemes", "flower"],
+  "hairStyles": ["short", "long", "bun", "bald"],
+  "weapons": ["none", "musket", "spear", "sword", "axe", "pistol", "torch", "staff"],
+  "styleDefaults": {
+    "coat": "#2b4eae", "front": "#f1eee4", "pants": "#f1eee4", "boots": "#1c1c1c", "skin": "#efc19b",
+    "hair": "#5a3b22", "hairStyle": "short", "hat": "none", "hatColor": "#151515", "plume": null,
+    "belts": false, "buttons": false, "weapon": "none", "mustache": false, "beard": false,
+    "dress": false, "cape": null, "scale": 1
+  },
+  "presets": {
+    "napoleon":   {"coat": "#22397f", "front": "#f4f0e4", "pants": "#f4f0e4", "skin": "#f2c4a0", "hair": "#3b2a1d", "hat": "bicorne", "buttons": true},
+    "french":     {"hat": "shako", "plume": "#d9262b", "belts": true, "weapon": "musket"},
+    "russian":    {"coat": "#2c5a37", "front": "#c0392b", "pants": "#e9e5d8", "hair": "#6b4a2b", "hat": "shako", "plume": "#f2f2f2", "belts": true, "weapon": "musket", "mustache": true},
+    "redcoat":    {"coat": "#c0262b", "front": "#f1eee4", "hat": "shako", "plume": "#f2f2f2", "belts": true, "weapon": "musket"},
+    "officer":    {"coat": "#1f2f5a", "front": "#d4a62a", "hat": "bicorne", "buttons": true, "weapon": "sword", "mustache": true},
+    "king":       {"coat": "#6a1f7a", "front": "#f2d36b", "pants": "#f2e8d4", "hat": "crown", "hatColor": "#e2b43a", "cape": "#b3252a", "beard": true, "hair": "#6b4a2b"},
+    "queen":      {"coat": "#6a1f7a", "front": "#f2d36b", "dress": true, "hairStyle": "long", "hair": "#8a5a2b", "hat": "crown", "hatColor": "#e2b43a", "cape": "#b3252a"},
+    "knight":     {"coat": "#a3abb5", "front": "#c0262b", "pants": "#8a929b", "boots": "#6a7078", "hat": "knight_helmet", "hatColor": "#a3abb5", "plume": "#c0262b", "weapon": "sword"},
+    "legionary":  {"coat": "#b3252a", "front": "#c9a227", "pants": "#e0b48c", "boots": "#6b4526", "hat": "roman_helmet", "hatColor": "#c9a227", "plume": "#c0262b", "weapon": "spear"},
+    "samurai":    {"coat": "#2a2a3a", "front": "#b3252a", "pants": "#2a2a3a", "boots": "#1a1a1a", "hair": "#111111", "hat": "kabuto", "hatColor": "#1a1a1a", "weapon": "sword"},
+    "viking":     {"coat": "#7a5a3a", "front": "#a0522d", "pants": "#5a4a3a", "boots": "#4a3424", "hair": "#c9863a", "hat": "viking_helmet", "hatColor": "#8a8f96", "beard": true, "weapon": "axe"},
+    "pirate":     {"coat": "#1f1f2a", "front": "#f4efe0", "pants": "#5a4a3a", "hat": "tricorne", "beard": true, "hair": "#2a1a10", "weapon": "sword"},
+    "gentleman":  {"coat": "#2a2a2a", "front": "#f4f4f4", "pants": "#3a3a3a", "hat": "tophat", "mustache": true, "buttons": true},
+    "peasant":    {"coat": "#8a6a4a", "front": "#d9c7a0", "pants": "#6b5a44", "boots": "#4a3424"},
+    "woman":      {"coat": "#5a86c9", "front": "#ffffff", "dress": true, "hairStyle": "bun", "hair": "#3b2a1d"},
+    "ww2_soldier":{"coat": "#5b6b3a", "front": "#5b6b3a", "pants": "#5b6b3a", "boots": "#3a2a1a", "hat": "helmet", "hatColor": "#4a5a30", "weapon": "musket"},
+    "guerrilla":  {"coat": "#6b7b4a", "front": "#d9c7a0", "pants": "#5a5a3a", "boots": "#4a3424", "hat": "straw", "hatColor": "#d9b86b", "weapon": "musket"},
+    "pharaoh":    {"coat": "#f4efe0", "front": "#d4a62a", "pants": "#f4efe0", "boots": "#c9a227", "skin": "#c98c5a", "hat": "nemes", "hatColor": "#d4a62a"},
+    "monk":       {"coat": "#6b4a2b", "front": "#6b4a2b", "pants": "#6b4a2b", "boots": "#4a3424", "hairStyle": "bald", "dress": true, "weapon": "staff"}
+  }
+}

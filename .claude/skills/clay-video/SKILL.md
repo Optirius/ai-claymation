@@ -1,0 +1,55 @@
+---
+name: clay-video
+description: Turn a prompt into a ~60 s vertical clay-figure history/story short (no voiceover, white+red captions, beat-synced cuts, music) rendered to MP4. Use when the user asks to make, draft, preview, render, edit or delete a video/short/reel about a historical event, person or story in this repo.
+---
+
+# Clay video: prompt → draft → MP4
+
+The engine (`src/engine/`) is fixed. Each video is a **draft**: one folder `drafts/<slug>/` holding
+`video.json` (the scene script) and, after rendering, `<slug>.mp4`, `cover.jpg`, `preview/`, `beat.wav`.
+Drafts are disposable; deleting one never affects the engine or other drafts.
+
+## Workflow
+
+1. **Understand the prompt.** Topic, tone, length (default 60 s), and any music the user gave.
+2. **Get the facts right.** Research if you can (web search). Use only claims you are confident in. Prefer
+   "most", "thousands" over shaky exact numbers. No gore: `fallen` figures are as far as it goes.
+3. **Write the story as 12-16 beats of two caption lines**: line 1 (white) sets up, line 2 (red) is the punch.
+   Scene 1 must hook ("1942. / She was a beauty queen."). The last scene is the payoff or "Follow for more history."
+4. **Create the draft**: write `drafts/<slug>/video.json` directly (schema in [reference.md](reference.md)),
+   or start from the example: `node scripts/cli.mjs new <slug>` and edit it. Slug: lowercase-dashes.
+5. **Validate**: `node scripts/cli.mjs validate <slug>`. Fix every error it prints.
+6. **Preview**: `node scripts/cli.mjs preview <slug>` renders one still per scene and
+   `drafts/<slug>/preview/sheet.jpg`. **Look at the sheet** if you can view images. Check that characters
+   are in frame, faces are not hidden behind captions or other figures, and the shots vary. Fix the cameras
+   and re-preview just those scenes with `--scenes=3,7`.
+7. **Render**: `node scripts/cli.mjs render <slug>` produces `drafts/<slug>/<slug>.mp4` (1080×1920, 30 fps) + `cover.jpg`.
+   Takes about 1-3 min. Report the absolute MP4 path to the user.
+8. **Iterate** on feedback by editing `video.json` and re-rendering. Never edit the engine for one video.
+
+Other commands: `node scripts/cli.mjs list`, `node scripts/cli.mjs clean <slug>` (or `clean --all`)
+deletes drafts. Only do that when the user asks.
+
+## Music
+
+- No `music` field → the CLI generates a placeholder trap beat that **drops where scenes have `energy: 2`**.
+- User track → copy it into `drafts/<slug>/`, get its tempo with
+  `uv run tools/analyze_beats.py drafts/<slug>/<track>`, then set `"music": "<track>"`, `"bpm"`, and
+  `"musicOffset"` (= first_beat seconds). Scene lengths are in beats, so cuts land on the music.
+- Only use music the user has the rights to; the placeholder is always safe.
+
+## Directing rules of thumb
+
+- 8 beats per scene (4 s at 120 BPM); 15 scenes ≈ 60 s. Use 6 beats for quick hits and 12 for slow endings.
+- Alternate **wide** (establishing, armies) and **close-up** (faces reacting) shots. Close-ups carry emotion:
+  `shocked`, `smug`, `sad`, `angry` faces.
+- `energy`: 0 = calm intro (no beat punches), 1 = normal, 2 = hype/drop scenes (punch + shake + impact SFX).
+  Put 2 on the scene where the story turns (invasion, betrayal, battle).
+- Enemies/ominous groups can be `"silhouette": true` (black with glowing red eyes) at `sunset`/`fire`/`night`.
+- Pick presets first, then make custom `characters` for named people (colors, hat, hair, beard, weapon, dress, cape).
+- Keep the action in the centre corridor (|x| < 8, z between −20 and 5); sets put scenery outside it.
+- Captions: ≤ 30 characters per line, no emoji (the font lacks them). They are upper-cased automatically.
+
+## Python
+
+Always run Python helpers with **uv** (`uv run tools/<script>.py`). They declare their own dependencies. Never use bare `python`/`pip`.

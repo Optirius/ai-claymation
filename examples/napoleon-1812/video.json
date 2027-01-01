@@ -1,0 +1,627 @@
+{
+  "title": "Napoleon in Russia, 1812",
+  "bpm": 120,
+  "scenes": [
+    {
+      "beats": 8,
+      "captions": [
+        "1812.",
+        "Napoleon rules Europe."
+      ],
+      "set": "palace",
+      "energy": 0,
+      "particles": "confetti",
+      "props": [
+        {
+          "type": "pedestal",
+          "at": [0, 0]
+        }
+      ],
+      "groups": [
+        {
+          "kind": "napoleon",
+          "at": [0, 0],
+          "y": 1.32,
+          "action": "napoleon"
+        },
+        {
+          "kind": "french",
+          "count": 3,
+          "formation": "line",
+          "at": [-3, 1.5],
+          "facing": 30,
+          "action": "cheer"
+        },
+        {
+          "kind": "french",
+          "count": 3,
+          "formation": "line",
+          "at": [3, 1.5],
+          "facing": -30,
+          "action": "cheer"
+        }
+      ],
+      "camera": {
+        "from": [0, 2.6, 15],
+        "to": [0, 3.35, 4.2],
+        "look": [0, 2.6, 0],
+        "lookTo": [0, 3.3, 0]
+      }
+    },
+    {
+      "beats": 8,
+      "captions": [
+        "He invades Russia",
+        "with 600,000 men."
+      ],
+      "set": "field",
+      "energy": 2,
+      "shake": 0.5,
+      "props": [
+        {
+          "type": "flag",
+          "at": [-2, -5]
+        },
+        {
+          "type": "flag",
+          "at": [2.5, -6]
+        }
+      ],
+      "groups": [
+        {
+          "kind": "french",
+          "count": 40,
+          "cols": 8,
+          "at": [0, -11],
+          "action": "march",
+          "move": [0, 8]
+        },
+        {
+          "kind": "napoleon",
+          "at": [0, -4],
+          "action": "march",
+          "move": [0, 8]
+        }
+      ],
+      "camera": {
+        "from": [1.5, 1.4, 8],
+        "to": [0, 15, 20],
+        "look": [0, 2, 0],
+        "lookTo": [0, 0, -8]
+      }
+    },
+    {
+      "beats": 8,
+      "captions": [
+        "He expects",
+        "a quick win."
+      ],
+      "set": "field",
+      "energy": 1,
+      "groups": [
+        {
+          "kind": "napoleon",
+          "at": [0, 0],
+          "action": "smug"
+        },
+        {
+          "kind": "french",
+          "count": 24,
+          "cols": 12,
+          "at": [-6, -7],
+          "facing": 90,
+          "action": "march",
+          "move": [12, 0]
+        }
+      ],
+      "camera": {
+        "from": [0.9, 2.2, 3.8],
+        "to": [0.3, 2.15, 2.6],
+        "look": [0, 2.05, 0]
+      }
+    },
+    {
+      "beats": 8,
+      "captions": [
+        "But the Russians retreat",
+        "and burn everything."
+      ],
+      "set": "field",
+      "mood": "warm",
+      "energy": 2,
+      "props": [
+        {
+          "type": "hut",
+          "at": [-6, -8]
+        },
+        {
+          "type": "hut",
+          "at": [2, -11]
+        },
+        {
+          "type": "hut",
+          "at": [8, -7]
+        },
+        {
+          "type": "fire",
+          "at": [-6, -6.6],
+          "s": 1.6
+        },
+        {
+          "type": "fire",
+          "at": [2, -9.6],
+          "s": 1.6
+        },
+        {
+          "type": "fire",
+          "at": [8, -5.6],
+          "s": 1.6
+        },
+        {
+          "type": "smoke",
+          "at": [-6, -8],
+          "s": 1.5
+        },
+        {
+          "type": "smoke",
+          "at": [2, -11],
+          "s": 1.5
+        }
+      ],
+      "groups": [
+        {
+          "kind": "russian",
+          "count": 9,
+          "formation": "scatter",
+          "spread": 3,
+          "at": [-7, 0],
+          "facing": 55,
+          "action": "run",
+          "move": [14, 2]
+        }
+      ],
+      "camera": {
+        "from": [-5, 2.3, 11],
+        "to": [6, 2.6, 11],
+        "look": [-4, 1.6, 0],
+        "lookTo": [6, 1.6, -1]
+      }
+    },
+    {
+      "beats": 8,
+      "captions": [
+        "No food. No villages.",
+        "Just ashes."
+      ],
+      "set": "field",
+      "mood": "smoky",
+      "energy": 1,
+      "props": [
+        {
+          "type": "hut",
+          "at": [-5, -6]
+        },
+        {
+          "type": "smoke",
+          "at": [-5, -6],
+          "s": 1.8
+        },
+        {
+          "type": "smoke",
+          "at": [6, -12],
+          "s": 2
+        }
+      ],
+      "groups": [
+        {
+          "kind": "french",
+          "count": 14,
+          "formation": "scatter",
+          "spread": 4,
+          "at": [0, -3],
+          "action": "march",
+          "move": [0, 3]
+        }
+      ],
+      "camera": {
+        "from": [0, 1, 11],
+        "to": [0, 2.6, 13],
+        "look": [0, 2.2, 0]
+      }
+    },
+    {
+      "beats": 8,
+      "captions": [
+        "September 7. Borodino.",
+        "The bloodiest day of the Napoleonic Wars."
+      ],
+      "set": "field",
+      "mood": "sunset",
+      "energy": 2,
+      "shake": 1,
+      "props": [
+        {
+          "type": "cannon",
+          "at": [-8, -2],
+          "facing": 90
+        },
+        {
+          "type": "cannon",
+          "at": [8, -2],
+          "facing": -90
+        },
+        {
+          "type": "smoke",
+          "at": [-6, -4],
+          "s": 2
+        },
+        {
+          "type": "smoke",
+          "at": [5, -6],
+          "s": 2.2
+        },
+        {
+          "type": "smoke",
+          "at": [0, -10],
+          "s": 2.5
+        }
+      ],
+      "groups": [
+        {
+          "kind": "french",
+          "count": 7,
+          "formation": "line",
+          "at": [-2.2, 0],
+          "facing": 90,
+          "action": "fight"
+        },
+        {
+          "kind": "russian",
+          "count": 7,
+          "formation": "line",
+          "at": [2.2, 0],
+          "facing": -90,
+          "action": "fight",
+          "silhouette": true
+        }
+      ],
+      "camera": {
+        "from": [0, 3.5, 14],
+        "to": [0, 2.2, 8.5],
+        "look": [0, 1.6, 0]
+      }
+    },
+    {
+      "beats": 8,
+      "captions": [
+        "A week later, he takes Moscow.",
+        "It's empty."
+      ],
+      "set": "city",
+      "energy": 1,
+      "groups": [
+        {
+          "kind": "napoleon",
+          "at": [0, -6],
+          "action": "march",
+          "move": [0, 4],
+          "then": {
+            "at": 0.5,
+            "action": "shocked"
+          }
+        },
+        {
+          "kind": "french",
+          "count": 6,
+          "cols": 3,
+          "at": [0, -9.5],
+          "action": "march",
+          "move": [0, 4],
+          "then": {
+            "at": 0.5,
+            "action": "idle"
+          }
+        }
+      ],
+      "camera": {
+        "from": [0, 2.4, 7],
+        "to": [0, 2.3, 3.5],
+        "look": [0, 2, -4],
+        "lookTo": [0, 2.2, -1.5]
+      },
+      "props": [
+        {
+          "type": "cathedral",
+          "at": [0, -48]
+        }
+      ]
+    },
+    {
+      "beats": 8,
+      "captions": [
+        "He waits for the Tsar to surrender.",
+        "He never does."
+      ],
+      "set": "city",
+      "energy": 1,
+      "groups": [
+        {
+          "kind": "napoleon",
+          "at": [0, 0],
+          "action": "napoleon"
+        }
+      ],
+      "camera": {
+        "from": [-1.2, 2.3, 4],
+        "to": [-0.4, 2.15, 2.5],
+        "look": [0, 2.05, 0]
+      },
+      "props": [
+        {
+          "type": "cathedral",
+          "at": [0, -48]
+        }
+      ]
+    },
+    {
+      "beats": 8,
+      "captions": [
+        "Then Moscow",
+        "burns."
+      ],
+      "set": "city",
+      "mood": "fire",
+      "energy": 2,
+      "shake": 0.3,
+      "particles": "embers",
+      "props": [
+        {
+          "type": "fire",
+          "at": [-6, -3],
+          "s": 2.2
+        },
+        {
+          "type": "fire",
+          "at": [6, -8],
+          "s": 2.5
+        },
+        {
+          "type": "fire",
+          "at": [-6, -13],
+          "s": 2.5
+        },
+        {
+          "type": "fire",
+          "at": [6, -18],
+          "s": 2
+        },
+        {
+          "type": "smoke",
+          "at": [-7, -13],
+          "s": 2.2
+        },
+        {
+          "type": "smoke",
+          "at": [7, -8],
+          "s": 2.2
+        },
+        {
+          "type": "cathedral",
+          "at": [0, -48]
+        }
+      ],
+      "groups": [
+        {
+          "kind": "napoleon",
+          "at": [0, 0],
+          "action": "shocked"
+        },
+        {
+          "kind": "french",
+          "count": 4,
+          "formation": "scatter",
+          "spread": 2.5,
+          "at": [0, -2.5],
+          "action": "shocked"
+        }
+      ],
+      "camera": {
+        "from": [3.5, 1.7, 6.5],
+        "to": [-3.5, 2, 6],
+        "look": [0, 2, 0],
+        "lookTo": [0, 2.3, -2]
+      }
+    },
+    {
+      "beats": 8,
+      "captions": [
+        "He waits five weeks.",
+        "Then he retreats."
+      ],
+      "set": "city",
+      "mood": "fire",
+      "energy": 1,
+      "particles": "embers",
+      "props": [
+        {
+          "type": "fire",
+          "at": [-6, -5],
+          "s": 2.5
+        },
+        {
+          "type": "fire",
+          "at": [6, -9],
+          "s": 2.5
+        },
+        {
+          "type": "cathedral",
+          "at": [0, -48]
+        }
+      ],
+      "groups": [
+        {
+          "kind": "napoleon",
+          "at": [0, 0],
+          "action": "idle"
+        },
+        {
+          "kind": "french",
+          "count": 12,
+          "cols": 4,
+          "at": [0, -6],
+          "facing": 180,
+          "action": "march",
+          "move": [0, -8]
+        }
+      ],
+      "camera": {
+        "from": [1, 2.1, 3.2],
+        "to": [0.4, 2.2, 2.4],
+        "look": [0, 2.1, 0]
+      }
+    },
+    {
+      "beats": 8,
+      "captions": [
+        "Right into",
+        "the Russian winter."
+      ],
+      "set": "snow",
+      "energy": 2,
+      "shake": 0.4,
+      "particles": "snow",
+      "groups": [
+        {
+          "kind": "french",
+          "count": 16,
+          "formation": "scatter",
+          "spread": 5,
+          "at": [0, -3],
+          "action": "trudge",
+          "move": [0, 3]
+        },
+        {
+          "kind": "napoleon",
+          "at": [0, 1.5],
+          "action": "trudge",
+          "move": [0, 3]
+        }
+      ],
+      "camera": {
+        "from": [0, 3.2, 15],
+        "to": [0, 2.2, 9.5],
+        "look": [0, 1.5, 0],
+        "lookTo": [0, 1.8, 1]
+      }
+    },
+    {
+      "beats": 8,
+      "captions": [
+        "No food. No shelter.",
+        "No way home."
+      ],
+      "set": "snow",
+      "energy": 1,
+      "particles": "snow",
+      "groups": [
+        {
+          "kind": "french",
+          "at": [0, 0],
+          "action": "shiver"
+        },
+        {
+          "kind": "french",
+          "count": 6,
+          "formation": "scatter",
+          "spread": 3,
+          "at": [0, -5],
+          "action": "shiver"
+        }
+      ],
+      "camera": {
+        "from": [0.7, 2.1, 3.6],
+        "to": [0.2, 2.1, 2.5],
+        "look": [0, 2, 0]
+      }
+    },
+    {
+      "beats": 8,
+      "captions": [
+        "600,000 marched in.",
+        "Most never came back."
+      ],
+      "set": "snow",
+      "energy": 1,
+      "particles": "snow",
+      "groups": [
+        {
+          "kind": "french",
+          "count": 18,
+          "formation": "scatter",
+          "spread": 6,
+          "at": [0, -3],
+          "fallen": 0.6,
+          "action": "shiver"
+        }
+      ],
+      "camera": {
+        "from": [5, 7, 13],
+        "to": [2.5, 4, 9],
+        "look": [0, 0.5, -3]
+      }
+    },
+    {
+      "beats": 8,
+      "captions": [
+        "Europe's greatest general",
+        "beaten by distance and winter."
+      ],
+      "set": "snow",
+      "energy": 1,
+      "particles": "snow",
+      "groups": [
+        {
+          "kind": "napoleon",
+          "at": [0, 0],
+          "action": "trudge",
+          "move": [0, 1.5]
+        }
+      ],
+      "camera": {
+        "from": [0, 2.2, 4.5],
+        "to": [0, 4.5, 16],
+        "look": [0, 2, 0],
+        "lookTo": [0, 1.5, 0]
+      }
+    },
+    {
+      "beats": 8,
+      "captions": [
+        "Follow",
+        "for more history."
+      ],
+      "set": "palace",
+      "energy": 1,
+      "particles": "confetti",
+      "props": [
+        {
+          "type": "pedestal",
+          "at": [0, 0]
+        }
+      ],
+      "groups": [
+        {
+          "kind": "napoleon",
+          "at": [0, 0],
+          "y": 1.32,
+          "action": "point"
+        }
+      ],
+      "camera": {
+        "from": [0.6, 3.3, 5],
+        "to": [0.2, 3.35, 3.6],
+        "look": [0, 3.25, 0]
+      }
+    }
+  ]
+}
