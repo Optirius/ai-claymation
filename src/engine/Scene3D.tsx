@@ -19,6 +19,7 @@ const MOODS: Record<string, Mood> = {
   cold:     {sky: '#b5c5d6', fog: '#c8d5e2', near: 8, far: 55, hs: '#e4eefa', hg: '#8da3b8', hemi: 1.5, sun: 1.5, sc: '#d4e4ff'},
   night:    {sky: '#0e1430', fog: '#141c3a', near: 10, far: 55, hs: '#6f86c8', hg: '#0a0c18', hemi: 0.8, sun: 1.2, sc: '#9fb4ff'},
   predawn:  {sky: '#3f5c84', fog: '#4b688c', near: 12, far: 62, hs: '#c2d0ea', hg: '#3a4250', hemi: 1.5, sun: 2.4, sc: '#c4d6ff', dir: [-8, 12, 10]},
+  storm:    {sky: '#6d7f86', fog: '#7c8d92', near: 9, far: 58, hs: '#dbe8ec', hg: '#6a7462', hemi: 2.1, sun: 2.3, sc: '#e8f1f5', dir: [-7, 11, -3]},
   mist:     {sky: '#cdd5cc', fog: '#d4dbd2', near: 4, far: 40, hs: '#f2f4ee', hg: '#6f7a5a', hemi: 1.5, sun: 1.5, sc: '#fff0d0'},
   memorial: {sky: '#0c1a12', fog: '#0c1a12', near: 9, far: 34, hs: '#a8c8b0', hg: '#1a2a1e', hemi: 1.1, sun: 4.5, sc: '#ffc46a', dir: [-4, 7, -10]},
   dawn:     {sky: '#f4b36c', fog: '#f1c28a', near: 14, far: 90, hs: '#ffe2b8', hg: '#4f4430', hemi: 1.3, sun: 3.4, sc: '#ffc070', dir: [-12, 6, -12]},
@@ -344,6 +345,23 @@ const PropView: React.FC<{p: Prop; t: number; flag: string[]; i: number; prog: n
     case 'mine': return <Mortar at={at} s={s} t={t - (p.delay ?? 0)} />;
     case 'grenade': return <Grenade p={p} t={t} />;
     case 'bunker': return <Bunker p={p} t={t} i={i} />;
+    case 'trench': return <group position={[at[0], 0, at[1]]} rotation={[0, ((p.facing ?? 0) * Math.PI) / 180, 0]} scale={s}>
+      <Part g="cyl" c="#2c2118" p={[0, 0.03, 0]} s={[1.25, 0.05, 0.85]} shadow={false} />
+      {Array.from({length: 15}).map((_, j) => {const a = (j / 15) * Math.PI * 2, q = random(`tr${i}${j}`), back = Math.sin(a) < -0.5 ? 0.6 : 1;   // spoil heaped round the pit, lower at the back (-z)
+        return <Part key={j} g="sphere" c={['#5e4730', '#6b5238', '#54402b'][j % 3]} p={[Math.cos(a) * 1.4, 0.06, Math.sin(a) * 1]} s={[0.42 + q * 0.14, (0.34 + q * 0.14) * back, 0.36 + q * 0.1]} />;})}
+    </group>;
+    case 'ring': return <group position={[at[0], 0, at[1]]} scale={s}>
+      <Part g="box" c="#4a3a2c" p={[0, 0.22, 0]} s={[6.6, 0.44, 6.6]} /><Part g="box" c="#d9d2bf" p={[0, 0.46, 0]} s={[6.7, 0.08, 6.7]} />
+      {[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([x, z], j) => <React.Fragment key={j}><Part g="cyl" c="#3a3f42" p={[x * 3, 1.25, z * 3]} s={[0.07, 1.7, 0.07]} /><Part g="box" c={j % 3 ? '#b3252a' : '#1f5a3c'} p={[x * 2.9, 1.3, z * 2.9]} s={[0.2, 1.3, 0.2]} /></React.Fragment>)}
+      {[0.95, 1.4, 1.85].flatMap((y, j) => [-1, 1].flatMap((sd) => [<Part key={`a${y}${sd}`} g="cyl" c={j === 1 ? '#b3252a' : '#efe9dc'} p={[0, y, sd * 3]} s={[0.03, 6, 0.03]} r={[0, 0, Math.PI / 2]} />, <Part key={`b${y}${sd}`} g="cyl" c={j === 1 ? '#b3252a' : '#efe9dc'} p={[sd * 3, y, 0]} s={[0.03, 6, 0.03]} r={[Math.PI / 2, 0, 0]} />]))}
+    </group>;
+    case 'rails': return <group position={[at[0], 0, at[1]]} rotation={[0, ((p.facing ?? 0) * Math.PI) / 180, 0]} scale={s}>
+      <Part g="box" c="#6a5a40" p={[0, 0.35, 0]} s={[90, 0.8, 4.2]} /><Part g="box" c="#807462" p={[0, 0.78, 0]} s={[90, 0.14, 2.6]} />
+      {Array.from({length: 75}).map((_, j) => <Part key={j} g="box" c="#4a3524" p={[-44 + j * 1.2, 0.88, 0]} s={[0.34, 0.1, 2.1]} shadow={false} />)}
+      {[-0.65, 0.65].map((z) => <Part key={z} g="box" c="#8a8d8f" p={[0, 0.98, z]} s={[90, 0.12, 0.08]} />)}</group>;
+    case 'pot': return <group position={[at[0], 0, at[1]]} scale={s}>
+      <Part g="cyl" c="#a9adb0" p={[0, 0.2, 0]} s={[0.26, 0.36, 0.26]} /><Part g="cyl" c="#c3c7c9" p={[0, 0.39, 0]} s={[0.3, 0.04, 0.3]} /><Part g="sphere" c="#f4efe2" p={[0, 0.4, 0]} s={[0.25, 0.12, 0.25]} />
+      <Part g="cyl" c="#b9bdbf" p={[0.55, 0.05, 0.2]} s={[0.22, 0.04, 0.22]} /><Part g="sphere" c="#f4efe2" p={[0.55, 0.08, 0.2]} s={[0.15, 0.08, 0.15]} /></group>;
     case 'coffin': return <Coffin at={at} s={s} facing={p.facing} colors={flag} />;
     case 'gunboat': return <Gunboat p={p} t={t} prog={prog} i={i} />;
     case 'jet': return <Jet p={p} t={t} prog={prog} />;
@@ -629,7 +647,7 @@ const GroupView: React.FC<{g: Group; gi: number; t: number; p: number; script: V
     const moving = !m.fallen;
     return <group key={i} position={[m.x + (moving ? mx : 0), g.y ?? 0, m.z + (moving ? mz : 0)]}
       rotation={[0, ((g.facing ?? 0) * Math.PI) / 180 + m.yaw * (act === 'fallen' ? 8 : 1), 0]}>
-      <Figure style={style} action={act} t={act === 'throw' ? (t * (script.bpm ?? 100)) / 100 : t} ph={m.ph} seed={gi * 100 + i} silhouette={g.silhouette} wobble={!!script.stopMotion} />
+      <Figure style={style} action={act} t={act === 'throw' || act === 'box' ? (t * (script.bpm ?? 100)) / 100 : t} ph={m.ph} seed={gi * 100 + i} silhouette={g.silhouette} wobble={!!script.stopMotion} />
     </group>;
   })}</>;
 };

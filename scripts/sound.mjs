@@ -39,6 +39,7 @@ export function soundPlan(v, time) {
       if (names.includes(g.action)) out.push({g, from: t0, to: cut}); if (g.then && names.includes(g.then.action)) out.push({g, from: cut, to: t1}); return out;});
     const size = (l) => l.reduce((a, x) => a + (x.g.count ?? 1), 0), panOf = (x) => Math.max(-0.8, Math.min(0.8, x / 6));
     const inside = (x, t) => t >= x.from - 0.02 && t < x.to - 0.05;
+    if (act(['box']).length) for (let k = 0; k < end - b; k++) cue('thud', time(b + k), {gain: k % 2 ? 0.55 : 0.75, pan: k % 2 ? 0.2 : -0.2});   // punches
     const mortars = props.filter((p) => p.type === 'mortar' || p.type === 'bomb');
     if (sc.set === 'tea') for (const x of act(['crawl'])) if (Math.abs(x.g.at[0]) < 0.85 && (x.g.count ?? 1) === 1) for (let k = 0; k < end - b; k++) if (inside(x, time(b + k))) cue('splash', time(b + k), {gain: 0.28});   // elbows in the stream
 

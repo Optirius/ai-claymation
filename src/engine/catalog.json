@@ -26,7 +26,8 @@
     "mist",
     "memorial",
     "dawn",
-    "predawn"
+    "predawn",
+    "storm"
   ],
   "particles": [
     "confetti",
@@ -58,7 +59,9 @@
     "salute",
     "determined",
     "crawl",
-    "throw"
+    "throw",
+    "box",
+    "cover"
   ],
   "props": [
     "fire",
@@ -90,7 +93,11 @@
     "coffin",
     "gunboat",
     "jet",
-    "bomb"
+    "bomb",
+    "trench",
+    "ring",
+    "rails",
+    "pot"
   ],
   "hats": [
     "none",
@@ -152,7 +159,8 @@
     "dress": false,
     "cape": null,
     "scale": 1,
-    "face": "round"
+    "face": "round",
+    "gloves": null
   },
   "presets": {
     "napoleon": {

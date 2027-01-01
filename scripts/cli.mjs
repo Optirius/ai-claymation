@@ -145,7 +145,7 @@ function validate(v, loc) {
     oneOf(w, ch.hat, catalog.hats, 'hat'); oneOf(w, ch.build, catalog.builds, 'build'); oneOf(w, ch.hairStyle, catalog.hairStyles, 'hairStyle'); oneOf(w, ch.weapon, catalog.weapons, 'weapon');
     for (const k of Object.keys(ch)) if (k !== 'preset' && !(k in catalog.styleDefaults)) err(w, `unknown field "${k}" (allowed: preset, ${Object.keys(catalog.styleDefaults).join(', ')})`);
     for (const k of ['coat', 'front', 'pants', 'boots', 'skin', 'hair', 'hatColor']) if (ch[k] !== undefined && !isColor(ch[k])) err(`${w}.${k}`, 'must be "#rrggbb"');
-    for (const k of ['plume', 'cape']) if (ch[k] != null && !isColor(ch[k])) err(`${w}.${k}`, 'must be "#rrggbb" or null');
+    for (const k of ['plume', 'cape', 'gloves']) if (ch[k] != null && !isColor(ch[k])) err(`${w}.${k}`, 'must be "#rrggbb" or null');
     kinds.add(name);
   }
 
@@ -276,7 +276,7 @@ async function main() {
       const {serveUrl, chromiumOptions, selectComposition, renderStill} = await renderer();
       const inputProps = {script: v};
       const composition = await selectComposition({serveUrl, id: 'ClayVideo', inputProps, chromiumOptions, logLevel: 'error'});
-      const pdir = path.join(loc.out, 'preview'); fs.rmSync(pdir, {recursive: true, force: true}); fs.mkdirSync(pdir, {recursive: true});
+      const pdir = path.join(loc.out, 'preview'); if (!flags.scenes) fs.rmSync(pdir, {recursive: true, force: true});   // with --scenes the other stills stay, so several previews can run side by side fs.mkdirSync(pdir, {recursive: true});
       const only = flags.scenes ? String(flags.scenes).split(',').map(Number) : null;
       const files = [];
       for (const [i, f] of sceneFrames(v).entries()) {
@@ -290,8 +290,9 @@ async function main() {
         }
         process.stdout.write(`  scene ${i} ✔\n`);
       }
-      uv(['tools/tile_images.py', path.join(pdir, 'sheet.jpg'), '--cols', '5', ...files]);
-      console.log(`✔ preview: ${path.join(pdir, 'sheet.jpg')}`);
+      const sheet = path.join(pdir, only ? `sheet-${only.join('-')}.jpg` : 'sheet.jpg');
+      uv(['tools/tile_images.py', sheet, '--cols', '5', ...files]);
+      console.log(`✔ preview: ${sheet}`);
       break;
     }
     case 'render': {

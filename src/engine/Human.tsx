@@ -29,6 +29,7 @@ function humanPose(a: Action, t: number, ph: number, armed: boolean): HP {
     case 'fight': {const l = Math.max(0, Math.sin(t * 5 + ph)); P.tL = -0.45; P.tR = 0.35; P.kL = 0.3; aimArms(); P.flash = false;
       P.lean = 0.1 + 0.2 * l; P.fwd = l * 0.3; P.face = 'angry'; break;}
     case 'aim': P.tL = -0.25; P.tR = 0.2; P.kL = 0.15; aimArms(); break;
+    case 'cover': P.tL = -0.25; P.tR = 0.2; P.kL = 0.15; aimArms(); P.flash = false; break;   // gun levelled, not firing
     case 'kneel_aim': Object.assign(P, KNEEL); aimArms(); break;
     case 'kneel': Object.assign(P, KNEEL); P.lean = 0.3; P.headTilt = 0.35; P.aLx = -0.5; P.eL = -0.6; P.aRx = -0.2; P.eR = -0.3;
       P.weapon = false; P.face = 'pain'; P.bob = 0.008 * Math.sin(t * 2); break;
@@ -56,10 +57,13 @@ function humanPose(a: Action, t: number, ph: number, armed: boolean): HP {
     case 'throw': {const u = (t % 1.8) / 1.8, k = (a0: number, b0: number) => {const q = Math.max(0, Math.min(1, (u - a0) / (b0 - a0))); return q * q * (3 - 2 * q);};   // grenade: wind up, release at a quarter of the 3-beat cycle, follow through
       const w = k(0, 0.16), r = k(0.18, 0.27), d = k(0.5, 0.95); P.weapon = false; P.tL = -0.45; P.kL = 0.35; P.tR = 0.4; P.kR = 0.25; P.dy = -0.06;
       P.aRx = -0.4 - 2.9 * w + 2.3 * r + 0.6 * d; P.eR = -1.5 * w + 1.3 * r - 0.3 * d; P.aRo = 0.25; P.aLx = -1.4 * w + 1.1 * r; P.eL = -0.3; P.lean = -0.22 * w + 0.6 * r - 0.3 * d; P.nade = u < 0.25; P.face = 'angry'; break;}
+    case 'box': {const u = t / 0.6, n = Math.floor(u + 0.15), f = u + 0.15 - n, x = f < 0.15 ? f / 0.15 : Math.max(0, 1 - (f - 0.3) / 0.35), e = Math.min(1, x), r = (n + (ph > 3 ? 1 : 0)) % 2 === 0;   // one straight punch a beat, landing on it, left and right in turn
+      P.weapon = false; P.tL = -0.4; P.kL = 0.35; P.tR = 0.35; P.kR = 0.3; P.dy = -0.05; P.bob = 0.03 * Math.abs(Math.sin(u * Math.PI * 2)); P.lean = 0.12 + 0.1 * e; P.fwd = 0.1 * e; P.face = 'determined'; P.headTilt = 0.1;
+      P.aRx = -0.75 - 0.8 * (r ? e : 0); P.eR = -2.15 + 2 * (r ? e : 0); P.aLx = -0.75 - 0.8 * (r ? 0 : e); P.eL = -2.15 + 2 * (r ? 0 : e); P.aLo = P.aRo = -0.12; break;}
     case 'fallen': P.lie = true; P.aLo = 1.2; P.aRo = 0.9; P.weapon = false; P.face = 'pain'; break;
   }
   // aiming: solve the gun pitch so the barrel is level whatever the arm angle and body lean
-  if (a === 'aim' || a === 'kneel_aim') P.wrot = -Math.PI / 2 - P.aRx - P.lean + 0.04;
+  if (a === 'aim' || a === 'kneel_aim' || a === 'cover') P.wrot = -Math.PI / 2 - P.aRx - P.lean + 0.04;
   return P;
 }
 
@@ -120,7 +124,7 @@ export const HumanFigure: React.FC<{style: Style; action: Action; t: number; ph?
     const n = parseInt(hex.slice(1), 16), ch = (v: number) => Math.max(0, Math.min(255, Math.round(v * f)));
     return '#' + [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => ch(v).toString(16).padStart(2, '0')).join('');
   };
-  const military = k.belts;
+  const military = k.belts, sleeve = k.gloves ? k.skin : k.coat;   // boxing gloves = sleeveless vest
   const gun = GUN[k.weapon] ?? GUN.rifle;
   const gunNode = <>
     <Weapon w={k.weapon} c={c} t={t} />
@@ -130,7 +134,7 @@ export const HumanFigure: React.FC<{style: Style; action: Action; t: number; ph?
     </>}
   </>;
   // aiming: butt in the right shoulder pocket, torso bladed (left shoulder forward), gun level and pointing straight ahead
-  const aimRig = P.weapon && (action === 'aim' || action === 'kneel_aim') && k.weapon !== 'pistol' ? (() => {
+  const aimRig = P.weapon && (action === 'aim' || action === 'kneel_aim' || action === 'cover') && k.weapon !== 'pistol' ? (() => {
     const tw = -0.55;
     const dir = ry(rx([0, 0, 1], -P.lean), -tw);            // world-forward expressed in the torso frame
     const butt: V3 = [-0.14 * g, 0.84, 0.12];
@@ -155,12 +159,13 @@ export const HumanFigure: React.FC<{style: Style; action: Action; t: number; ph?
   );
   const arm = (s: 1 | -1, ax: number, ao: number, el: number) => (
     <group position={[s * 0.3 * g, 0.72, 0]} rotation={[ax, 0, s * ao]}>
-      <Part g="sphere" c={c(k.coat)} p={[-s * 0.02, -0.01, 0]} s={[0.088 * g, 0.085, 0.1]} />
-      <Part g="capsule" c={c(k.coat)} p={[0, -0.175, 0]} s={[0.135 * g, 0.21, 0.14]} />
+      <Part g="sphere" c={c(sleeve)} p={[-s * 0.02, -0.01, 0]} s={[0.088 * g, 0.085, 0.1]} />
+      <Part g="capsule" c={c(sleeve)} p={[0, -0.175, 0]} s={[0.135 * g, 0.21, 0.14]} />
       <group position={[0, -UPPER, 0]} rotation={[el, 0, 0]}>
-        <Part g="sphere" c={c(k.coat)} s={[0.068, 0.068, 0.07]} />
-        <Part g="capsule" c={c(k.coat)} p={[0, -0.12, 0]} s={[0.13, 0.17, 0.13]} />
-        <Part g="cyl" c={c(shade(k.coat, 0.88))} p={[0, -0.25, 0]} s={[0.066, 0.05, 0.066]} />
+        <Part g="sphere" c={c(sleeve)} s={[0.068, 0.068, 0.07]} />
+        <Part g="capsule" c={c(sleeve)} p={[0, -0.12, 0]} s={[0.13, 0.17, 0.13]} />
+        <Part g="cyl" c={c(k.gloves ?? shade(k.coat, 0.88))} p={[0, -0.25, 0]} s={k.gloves ? [0.078, 0.11, 0.078] : [0.066, 0.05, 0.066]} />
+        {k.gloves && <><Part g="sphere" c={c(k.gloves)} p={[0, -0.39, 0.02]} s={[0.115, 0.125, 0.12]} /><Part g="sphere" c={c(k.gloves)} p={[-s * 0.09, -0.35, 0.05]} s={[0.05, 0.075, 0.055]} /></>}
         <Part g="cyl" c={c(k.skin)} p={[0, -0.285, 0.005]} s={[0.04, 0.05, 0.036]} />
         <Part g="box" c={c(k.skin)} p={[0, -0.34, 0.01]} s={[0.085, 0.1, 0.05]} />
         <Part g="capsule" c={c(k.skin)} p={[0, -0.395, 0.022]} s={[0.078, 0.028, 0.045]} r={[0.5, 0, Math.PI / 2]} />
@@ -231,10 +236,10 @@ export const HumanFigure: React.FC<{style: Style; action: Action; t: number; ph?
         <Part g="capsule" c={c(k.coat)} p={[0, 0.2, 0]} s={[0.46 * g, 0.18, 0.29 * g]} />
         <Part g="capsule" c={c(k.coat)} p={[0, 0.52, 0]} s={[0.58 * g, 0.24, 0.33 * g]} r={[0, 0, Math.PI / 2]} />
         <Part g="capsule" c={c(k.coat)} p={[0, 0.5, 0]} s={[0.54 * g, 0.28, 0.33 * g]} />
-        <Part g="box" c={c(shade(k.front, 0.92))} p={[0, 0.45, 0.158 * g]} s={[0.05, 0.56, 0.02]} />
-        {!silhouette && [0.66, 0.53, 0.4, 0.27].map((y) => <Part key={y} g="sphere" c={k.buttons ? '#d8ae2c' : shade(k.coat, 0.6)} p={[0, y, 0.165 * g]} s={0.013} />)}
+        {!k.gloves && <Part g="box" c={c(shade(k.front, 0.92))} p={[0, 0.45, 0.158 * g]} s={[0.05, 0.56, 0.02]} />}
+        {!silhouette && !k.gloves && [0.66, 0.53, 0.4, 0.27].map((y) => <Part key={y} g="sphere" c={k.buttons ? '#d8ae2c' : shade(k.coat, 0.6)} p={[0, y, 0.165 * g]} s={0.013} />)}
         {/* collar */}
-        {[-1, 1].map((sd) => <Part key={`col${sd}`} g="box" c={c(shade(k.coat, 0.95))} p={[sd * 0.065, 0.76, 0.11]} s={[0.1, 0.07, 0.03]} r={[0.35, 0, sd * 0.55]} />)}
+        {!k.gloves && [-1, 1].map((sd) => <Part key={`col${sd}`} g="box" c={c(shade(k.coat, 0.95))} p={[sd * 0.065, 0.76, 0.11]} s={[0.1, 0.07, 0.03]} r={[0.35, 0, sd * 0.55]} />)}
         {military && <>
           <Part g="box" c={c('#3b2f22')} p={[0, 0.13, 0]} s={[0.5 * g, 0.065, 0.32 * g]} />
           <Part g="box" c={c('#c9a95a')} p={[0, 0.13, 0.163 * g]} s={[0.07, 0.055, 0.02]} />
