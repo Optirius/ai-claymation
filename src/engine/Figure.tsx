@@ -2,6 +2,7 @@ import React from 'react';
 import {random} from 'remotion';
 import {Part} from './clay';
 import type {Action, Style} from './types';
+import {HumanFigure} from './Human';
 
 type Face = 'neutral' | 'smug' | 'shocked' | 'happy' | 'angry' | 'worried';
 type Pose = {legL: number; legR: number; aLx: number; aLo: number; aRx: number; aRo: number; lean: number; bob: number;
@@ -35,6 +36,11 @@ function pose(a: Action, t: number, ph: number, armed: boolean): Pose {
     case 'sad': P.aLo = P.aRo = 0.05; P.headTilt = 0.35; P.lean = 0.1; P.bob = -0.03; P.face = 'worried'; P.weapon = false; break;
     case 'shocked': P.aLx = P.aRx = -2.7; P.aLo = P.aRo = -0.35; P.lean = -0.12; P.jx = Math.sin(t * 60) * 0.02;
       P.weapon = false; P.face = 'shocked'; break;
+    case 'aim': case 'kneel_aim': P.aRx = -1.35; P.aLx = -1.25; P.aLo = -0.35; P.wrot = 0; P.face = 'angry'; break;
+    case 'kneel': case 'crouch': P.lean = 0.3; P.bob = -0.25; P.headTilt = 0.3; P.face = 'worried'; P.weapon = false; break;
+    case 'halt': P.aLx = -2.8; P.face = 'angry'; break;
+    case 'salute': P.aRx = -2.2; P.aRo = 0.9; P.weapon = false; break;
+    case 'determined': P.face = 'angry'; break;
     case 'fallen': P.lie = true; P.aLo = 1.2; P.aRo = 1.0; P.legL = 0.2; P.legR = -0.15; P.weapon = false; P.face = 'worried'; break;
   }
   return P;
@@ -42,7 +48,7 @@ function pose(a: Action, t: number, ph: number, armed: boolean): Pose {
 
 const BROWS: Record<Face, [number, number]> = {neutral: [0.02, 0.12], smug: [0.06, -0.2], shocked: [0.09, -0.25], happy: [0.06, -0.15], angry: [-0.02, 0.45], worried: [0.05, -0.45]};
 
-const Weapon: React.FC<{w: string; c: (x: string) => string; t: number}> = ({w, c, t}) => {
+export const Weapon: React.FC<{w: string; c: (x: string) => string; t: number}> = ({w, c, t}) => {
   switch (w) {
     case 'musket': return <>
       <Part g="cyl" c={c('#6b3f1f')} p={[0, -0.35, 0]} s={[0.045, 1.5, 0.045]} />
@@ -58,6 +64,17 @@ const Weapon: React.FC<{w: string; c: (x: string) => string; t: number}> = ({w, 
     case 'axe': return <>
       <Part g="cyl" c={c('#7a5230')} p={[0, -0.45, 0]} s={[0.04, 1.1, 0.04]} />
       <Part g="box" c={c('#9aa2aa')} p={[0.12, -0.9, 0]} s={[0.28, 0.24, 0.04]} /></>;
+    case 'rifle': return <>
+      <Part g="box" c={c('#6b3f1f')} p={[0, -0.05, 0]} s={[0.07, 0.5, 0.1]} />
+      <Part g="cyl" c={c('#3a3d42')} p={[0, -0.75, 0]} s={[0.03, 1.0, 0.03]} />
+      <Part g="box" c={c('#6b3f1f')} p={[0, -0.5, 0.01]} s={[0.06, 0.55, 0.07]} /></>;
+    case 'lmg': return <>
+      <Part g="box" c={c('#5a3a22')} p={[0, 0.05, 0]} s={[0.08, 0.45, 0.12]} />
+      <Part g="box" c={c('#3a3d42')} p={[0, -0.4, 0]} s={[0.1, 0.55, 0.12]} />
+      <Part g="cyl" c={c('#2e3034')} p={[0, -0.95, 0]} s={[0.035, 0.75, 0.035]} />
+      <Part g="box" c={c('#3a3d42')} p={[0, -0.38, 0.16]} s={[0.05, 0.3, 0.16]} r={[0.35, 0, 0]} />
+      <Part g="cyl" c={c('#2e3034')} p={[0.05, -1.05, -0.12]} s={[0.012, 0.3, 0.012]} r={[0.5, 0, 0.3]} />
+      <Part g="cyl" c={c('#2e3034')} p={[-0.05, -1.05, -0.12]} s={[0.012, 0.3, 0.012]} r={[0.5, 0, -0.3]} /></>;
     case 'pistol': return <>
       <Part g="box" c={c('#5a3a22')} p={[0, -0.05, 0.02]} s={[0.07, 0.16, 0.07]} />
       <Part g="cyl" c={c('#444')} p={[0, -0.22, 0.02]} s={[0.025, 0.28, 0.025]} /></>;
@@ -70,7 +87,7 @@ const Weapon: React.FC<{w: string; c: (x: string) => string; t: number}> = ({w, 
   }
 };
 
-const Hat: React.FC<{s: Style; c: (x: string) => string; R: number; sil: boolean}> = ({s, c, R, sil}) => {
+export const Hat: React.FC<{s: Style; c: (x: string) => string; R: number; sil: boolean}> = ({s, c, R, sil}) => {
   const hc = c(s.hatColor);
   switch (s.hat) {
     case 'bicorne': return <group position={[0, R + 0.08, -0.02]}>
@@ -143,17 +160,23 @@ const Hat: React.FC<{s: Style; c: (x: string) => string; R: number; sil: boolean
       {[-1, 1].map((x) => <Part key={x} g="box" c={hc} p={[x * 0.42, -0.5, 0.05]} s={[0.18, 0.7, 0.14]} />)}
       {!sil && [-0.1, 0.1].map((y) => <Part key={y} g="box" c="#2446a8" p={[0, 0.15 + y, 0.46]} s={[0.7, 0.04, 0.05]} />)}
     </group>;
+    case 'beret': return <group position={[0, R * 0.78, 0]}>
+      <Part g="sphere" c={hc} s={[0.5, 0.16, 0.5]} r={[0, 0, 0.18]} p={[0.06, 0, -0.02]} />
+      <Part g="cyl" c={hc} p={[0, -0.08, 0]} s={[0.44, 0.06, 0.46]} />
+    </group>;
     case 'flower': return <Part g="sphere" c={c(s.hatColor === '#151515' ? '#e0262b' : s.hatColor)} p={[0.34, R * 0.55, 0.12]} s={[0.12, 0.12, 0.06]} />;
     default: return null;
   }
 };
 
-export const Figure: React.FC<{style: Style; action: Action; t: number; ph?: number; seed?: number; silhouette?: boolean}> =
-  ({style: k, action, t, ph = 0, seed = 0, silhouette = false}) => {
+export const Figure: React.FC<{style: Style; action: Action; t: number; ph?: number; seed?: number; silhouette?: boolean; wobble?: boolean}> =
+  (props) => {
+  if ((props.style as any).build !== 'chibi') return <HumanFigure {...props} />;
+  const {style: k, action, t, ph = 0, seed = 0, silhouette = false, wobble = false} = props;
   const armed = k.weapon !== 'none';
   const P = pose(action, t, ph, armed);
   const c = (x: string) => (silhouette ? '#161214' : x);
-  const boil = (random(`b${seed}-${Math.round(t * 15)}`) - 0.5) * 0.025;
+  const boil = wobble ? (random(`b${seed}-${Math.round(t * 15)}`) - 0.5) * 0.025 : 0;
   const R = 0.46, HY = 2.05;
   const [browY, browTilt] = BROWS[P.face];
   const coversHair = ['helmet', 'roman_helmet', 'knight_helmet', 'viking_helmet', 'kabuto', 'nemes', 'turban'].includes(k.hat);

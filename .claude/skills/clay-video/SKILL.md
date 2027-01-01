@@ -33,12 +33,24 @@ deletes drafts. Only do that when the user asks.
 ## Music
 
 - No `music` field → the CLI generates a placeholder trap beat that **drops where scenes have `energy: 2`**.
-- User track → copy it into `drafts/<slug>/`, get its tempo with
-  `uv run tools/analyze_beats.py drafts/<slug>/<track>`, then set `"music": "<track>"`, `"bpm"`, and
-  `"musicOffset"` (= first_beat seconds). Scene lengths are in beats, so cuts land on the music.
+- User track: copy it into `drafts/<slug>/` and run
+  `uv run tools/analyze_beats.py drafts/<slug>/<track> --json drafts/<slug>/music_analysis.json`.
+  It prints the tempo, a **bar-by-bar energy map** (quiet intro / groove / peak / outro) and the **biggest hits**.
+  Set `"music": "<track>"` and `"beatsFile": "music_analysis.json"`; cuts then follow the track's real beat times.
+  Plan scenes against the map: put `energy: 2` scenes (and the story's turn) on the big hits and peak bars,
+  `energy: 0` where the music goes quiet, and keep the total beats within the track length (the validator checks).
+- To use a video's soundtrack, extract it with Remotion's bundled ffmpeg:
+  `node_modules/@remotion/compositor-win32-x64-msvc/ffmpeg.exe -i <video> -vn -ac 2 -ar 44100 drafts/<slug>/audio.wav`.
 - Only use music the user has the rights to; the placeholder is always safe.
 
 ## Directing rules of thumb
+
+- The edit is automatic: cuts rotate between zoom-slams, whip-pans and tilt-kicks; hype scenes get bigger beat punches,
+  a slight tilt kick and fast-then-settling camera moves; a jump from hype to an `energy: 0` scene dips to black and adds
+  letterbox bars. So **energy is your main editing control**.
+- Figures animate smoothly. `"stopMotion": true` brings back stepped, stop-motion animation with a slight wobble.
+- Mystery structure works well for unknown heroes: keep the hero unnamed ("a soldier", "he"), reveal the name after the
+  climax in a quiet scene, and end with a `card` saying what he means to his country.
 
 - 8 beats per scene (4 s at 120 BPM); 15 scenes ≈ 60 s. Use 6 beats for quick hits and 12 for slow endings.
 - Alternate **wide** (establishing, armies) and **close-up** (faces reacting) shots. Close-ups carry emotion:
@@ -48,7 +60,9 @@ deletes drafts. Only do that when the user asks.
 - Enemies/ominous groups can be `"silhouette": true` (black with glowing red eyes) at `sunset`/`fire`/`night`.
 - Pick presets first, then make custom `characters` for named people (colors, hat, hair, beard, weapon, dress, cape).
 - Keep the action in the centre corridor (|x| < 8, z between −20 and 5); sets put scenery outside it.
-- Captions: ≤ 30 characters per line, no emoji (the font lacks them). They are upper-cased automatically.
+- Captions: ≤ 30 characters per line, no emoji (the font lacks them). Latin text is upper-cased automatically; Bengali text switches to a Bengali font automatically.
+- A detailed storyboard from the user maps onto scenes: convert its times to beats (2 beats = 1 s at 120 BPM), use its character descriptions for `characters`, its shot list for `cameras`, and its emotional arc for `energy` (0 for quiet moments, which also quiet the generated music). Ignore its audio notes: music always comes from this skill.
+- End with a `card` scene for a name/date title when the story calls for one.
 
 ## Python
 

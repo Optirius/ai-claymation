@@ -7,6 +7,7 @@ Usage: uv run tools/make_beat.py OUT.wav [--bpm 120] [--bars 30] [--drops 2,20] 
   drops: bar indexes where the beat hits hard (crash + boom); the bar before each drop gets a riser,
          and the last beat before every drop after the first is muted (a "break").
   start: bar where the full groove starts (default: first drop).
+  quiet: bars inside the groove that drop to pad only (emotional pauses).
   outro: bar where the track calms down (kick + pad only)."""
 import argparse, wave
 import numpy as np
@@ -14,10 +15,11 @@ from scipy.signal import butter, lfilter
 
 ap = argparse.ArgumentParser()
 ap.add_argument("out"); ap.add_argument("--bpm", type=float, default=120); ap.add_argument("--bars", type=int, default=30)
-ap.add_argument("--drops", default="2,20"); ap.add_argument("--outro", type=int, default=None); ap.add_argument("--start", type=int, default=None); ap.add_argument("--seed", type=int, default=7)
+ap.add_argument("--drops", default="2,20"); ap.add_argument("--outro", type=int, default=None); ap.add_argument("--start", type=int, default=None); ap.add_argument("--quiet", default=""); ap.add_argument("--seed", type=int, default=7)
 a = ap.parse_args()
 SR, BPM, BARS = 44100, a.bpm, a.bars
 drops = sorted({int(x) for x in a.drops.split(",") if x.strip() != ""}) or [0]
+quiet = {int(x) for x in a.quiet.split(",") if x.strip() != ""}
 first = drops[0] if a.start is None else min(a.start, drops[0]); outro = a.outro if a.outro is not None else max(BARS - 2, first + 1)
 beat = 60 / BPM; step = beat / 4; bar = beat * 4
 N = int(round(BARS * bar * SR))
@@ -60,14 +62,14 @@ ROOT = [55.0, 43.65, 49.0, 41.2]
 
 for b in range(BARS):
     t0 = b * bar; ch = b % 4
-    energetic = first <= b < outro
+    energetic = first <= b < outro and b not in quiet
     brk = (b + 1) in drops[1:]
     place(t0, pad(bar + 0.05, CH[ch], 3000 if energetic else min(3000, 500 + (b + 1) * 500)), 0.8)
     if b in drops: place(t0, crash()); place(t0, boom())
     if (b + 1) in drops: place(t0, riser(bar))
     if b + 1 == first:
         for i, s in enumerate(range(8, 16)): place(t0 + s * step, clap(), 0.3 + i * 0.08)
-    if b < BARS - 1:
+    if b < BARS - 1 and b not in quiet:
         for s in range(0, 16, 2):
             if brk and s >= 12: continue
             place(t0 + s * step, hat(), 0.7 if s % 4 else 1.0)

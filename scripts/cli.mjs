@@ -45,14 +45,22 @@ function validate(v, loc) {
   if (typeof v.title !== 'string') err('title', 'required string');
   if (v.bpm !== undefined && (typeof v.bpm !== 'number' || v.bpm < 60 || v.bpm > 200)) err('bpm', 'number 60-200');
   if (v.music && !fs.existsSync(path.join(loc.dir, v.music))) err('music', `file not found in ${path.relative(ROOT, loc.dir)}: ${v.music}`);
-  if (v.music && v.bpm === undefined) err('bpm', 'required when using your own music (get it with: uv run tools/analyze_beats.py <track>)');
-  if (v.flagColors && (!Array.isArray(v.flagColors) || v.flagColors.length !== 3 || !v.flagColors.every(isColor))) err('flagColors', 'three "#rrggbb" colors');
+  if (v.beatsFile) {
+    const bf = path.join(loc.dir, v.beatsFile);
+    if (!fs.existsSync(bf)) err('beatsFile', `not found: ${v.beatsFile}`);
+    else {const a = JSON.parse(fs.readFileSync(bf, 'utf8')); v.beatTimes = a.beats; v.bpm = v.bpm ?? a.bpm;
+      const end = a.duration, beats = (v.scenes ?? []).reduce((x, s) => x + (s.beats || 0), 0);
+      const last = a.beats[a.beats.length - 1] + Math.max(0, beats - a.beats.length + 1) * 60 / v.bpm;
+      if (beats > a.beats.length && last > end) err('scenes', `${beats} beats run past the end of the track (${end}s); the track has ~${a.beats.length} beats`);}
+  }
+  if (v.music && v.bpm === undefined) err('bpm', 'required when using your own music (or set beatsFile from: uv run tools/analyze_beats.py <track> --json <file>)');
+  if (v.flagColors && (!Array.isArray(v.flagColors) || ![2, 3].includes(v.flagColors.length) || !v.flagColors.every(isColor))) err('flagColors', '3 colors (tricolour) or 2 (field + disc), "#rrggbb"');
 
   const kinds = new Set(Object.keys(catalog.presets));
   for (const [name, ch] of Object.entries(v.characters ?? {})) {
     const w = `characters.${name}`;
     if (ch.preset !== undefined) oneOf(w, ch.preset, Object.keys(catalog.presets), 'preset');
-    oneOf(w, ch.hat, catalog.hats, 'hat'); oneOf(w, ch.hairStyle, catalog.hairStyles, 'hairStyle'); oneOf(w, ch.weapon, catalog.weapons, 'weapon');
+    oneOf(w, ch.hat, catalog.hats, 'hat'); oneOf(w, ch.build, catalog.builds, 'build'); oneOf(w, ch.hairStyle, catalog.hairStyles, 'hairStyle'); oneOf(w, ch.weapon, catalog.weapons, 'weapon');
     for (const k of Object.keys(ch)) if (k !== 'preset' && !(k in catalog.styleDefaults)) err(w, `unknown field "${k}" (allowed: preset, ${Object.keys(catalog.styleDefaults).join(', ')})`);
     for (const k of ['coat', 'front', 'pants', 'boots', 'skin', 'hair', 'hatColor']) if (ch[k] !== undefined && !isColor(ch[k])) err(`${w}.${k}`, 'must be "#rrggbb"');
     for (const k of ['plume', 'cape']) if (ch[k] != null && !isColor(ch[k])) err(`${w}.${k}`, 'must be "#rrggbb" or null');
@@ -64,28 +72,31 @@ function validate(v, loc) {
   (v.scenes ?? []).forEach((sc, i) => {
     const w = `scenes[${i}]`;
     if (typeof sc.beats !== 'number' || sc.beats <= 0) err(w, 'beats must be a positive number'); else beats += sc.beats;
+    if (sc.card) { if (typeof sc.card.title !== 'string') err(`${w}.card`, 'title (string) is required'); return; }
     if (!Array.isArray(sc.captions) || sc.captions.length < 1 || sc.captions.length > 2) err(`${w}.captions`, '1-2 strings: [white line, red line]');
     else sc.captions.forEach((c) => { if (typeof c !== 'string') err(`${w}.captions`, 'strings only'); else if (c.length > 42) warn(`${w}.captions`, `"${c}" is long (${c.length} chars); aim for ≤ 30`); });
-    oneOf(w, sc.set, catalog.sets, 'set'); if (!sc.set) err(w, 'set is required');
+    oneOf(w, sc.set, catalog.sets, 'set'); if (!sc.set) err(w, 'set is required (or use "card")');
+    if (sc.speed !== undefined && (typeof sc.speed !== 'number' || sc.speed <= 0 || sc.speed > 3)) err(w, 'speed must be a number in (0, 3]');
     oneOf(w, sc.mood, catalog.moods, 'mood'); oneOf(w, sc.particles, catalog.particles, 'particles');
     if (sc.energy !== undefined && ![0, 1, 2].includes(sc.energy)) err(w, 'energy must be 0, 1 or 2');
-    if (!sc.camera) err(w, 'camera is required'); else {
-      vec(`${w}.camera.from`, sc.camera.from, 3); vec(`${w}.camera.to`, sc.camera.to, 3); vec(`${w}.camera.look`, sc.camera.look, 3);
-      if (sc.camera.lookTo) vec(`${w}.camera.lookTo`, sc.camera.lookTo, 3);
-    }
-    if (!Array.isArray(sc.groups)) err(w, 'groups must be an array (can be empty)');
+    const cams = sc.cameras ?? (sc.camera ? [sc.camera] : []);
+    if (!cams.length) err(w, 'camera (or cameras: [...]) is required');
+    cams.forEach((cm, k) => { const cw = sc.cameras ? `${w}.cameras[${k}]` : `${w}.camera`;
+      vec(`${cw}.from`, cm.from, 3); vec(`${cw}.to`, cm.to, 3); vec(`${cw}.look`, cm.look, 3); if (cm.lookTo) vec(`${cw}.lookTo`, cm.lookTo, 3); });
+    if (cams.length > 1 && sc.beats / cams.length < 2) warn(w, 'shots shorter than 2 beats feel frantic');
+    if (sc.groups !== undefined && !Array.isArray(sc.groups)) err(w, 'groups must be an array');
     (sc.groups ?? []).forEach((g, j) => {
       const gw = `${w}.groups[${j}]`;
       if (!kinds.has(g.kind)) err(gw, `kind "${g.kind}" is not a preset (${Object.keys(catalog.presets).join(', ')}) or a key of "characters"`);
       oneOf(gw, g.action, catalog.actions, 'action'); if (!g.action) err(gw, 'action is required');
       if (g.then) oneOf(`${gw}.then`, g.then.action, catalog.actions, 'action');
       vec(`${gw}.at`, g.at, 2); if (g.move) vec(`${gw}.move`, g.move, 2);
-      oneOf(gw, g.formation, ['single', 'line', 'block', 'scatter'], 'formation');
+      oneOf(gw, g.formation, ['single', 'line', 'block', 'scatter'], 'formation'); oneOf(gw, g.weapon, catalog.weapons, 'weapon');
       if ((g.count ?? 1) > 60) warn(gw, `count ${g.count} is heavy; keep ≤ 60 per group`);
     });
     (sc.props ?? []).forEach((p, j) => { oneOf(`${w}.props[${j}]`, p.type, catalog.props, 'prop type'); vec(`${w}.props[${j}].at`, p.at, 2); });
   });
-  const secs = (beats * 60) / (v.bpm ?? 120);
+  const secs = v.beatTimes ? v.beatTimes[Math.min(beats, v.beatTimes.length - 1)] + Math.max(0, beats - v.beatTimes.length + 1) * 60 / v.bpm : (beats * 60) / (v.bpm ?? 120);
   if (secs < 20 || secs > 90) warn('duration', `${secs.toFixed(1)} s total; shorts work best at 45-65 s`);
   return {errors, warnings, secs};
 }
@@ -116,17 +127,18 @@ function uv(args) {
 
 /** Works out where the placeholder beat should drop, from the scene energies. */
 function beatPlan(v) {
-  let beat = 0; const drops = []; let prev = null; let start = null;
+  let beat = 0; const drops = []; let prev = null; let start = null; const quiet = [];
   v.scenes.forEach((sc, i) => {
     const e = sc.energy ?? 1;
     if (e === 2 && prev !== 2) drops.push(Math.floor(beat / 4));
     if (e >= 1 && start === null) start = Math.floor(beat / 4);
+    if (e === 0 && start !== null) for (let b = Math.floor(beat / 4); b < Math.floor((beat + sc.beats) / 4); b++) quiet.push(b);
     prev = e; if (i === v.scenes.length - 1) v._lastStart = beat; beat += sc.beats;
   });
   const bars = Math.ceil(beat / 4), last = v.scenes[v.scenes.length - 1];
   const outro = (last.energy ?? 1) === 2 ? bars : Math.floor(v._lastStart / 4);
   if (!drops.length) drops.push(Math.min(2, bars - 1));
-  return {bars, drops, outro, start: start ?? drops[0]};
+  return {bars, drops, outro, start: start ?? drops[0], quiet};
 }
 
 function prepareMusic(v, loc, s) {
@@ -136,9 +148,9 @@ function prepareMusic(v, loc, s) {
   if (v.music) src = path.join(loc.dir, v.music);
   else {
     src = path.join(loc.out, 'beat.wav');
-    const {bars, drops, outro, start} = beatPlan(v);
+    const {bars, drops, outro, start, quiet} = beatPlan(v);
     console.log(`♪ No music set: generating a placeholder beat (drops at bars ${drops.join(', ')})`);
-    uv(['tools/make_beat.py', src, '--bpm', String(v.bpm ?? 120), '--bars', String(bars), '--drops', drops.join(','), '--outro', String(outro), '--start', String(start)]);
+    uv(['tools/make_beat.py', src, '--bpm', String(v.bpm ?? 120), '--bars', String(bars), '--drops', drops.join(','), '--outro', String(outro), '--start', String(start), '--quiet', quiet.join(',')]);
   }
   fs.copyFileSync(src, path.join(pubDir, path.basename(src)));
   return {...v, bpm: v.bpm ?? 120, music: `_drafts/${s}/${path.basename(src)}`};
@@ -154,8 +166,10 @@ async function renderer() {
 }
 
 function sceneFrames(v) {
-  const fpb = (60 / v.bpm) * FPS; let beat = 0;
-  return v.scenes.map((sc) => {const start = Math.round(beat * fpb); beat += sc.beats; return {start, end: Math.round(beat * fpb)};});
+  const spb = 60 / v.bpm, bt = v.beatTimes;
+  const time = (b) => !bt?.length ? b * spb : b <= 0 ? 0 : b < bt.length ? bt[b] : bt[bt.length - 1] + (b - bt.length + 1) * spb;
+  let beat = 0;
+  return v.scenes.map((sc) => {const start = Math.round(time(beat) * FPS); beat += sc.beats; return {start, end: Math.round(time(beat) * FPS)};});
 }
 
 // ---------- commands ----------
@@ -182,10 +196,14 @@ async function main() {
       const files = [];
       for (const [i, f] of sceneFrames(v).entries()) {
         if (only && !only.includes(i)) continue;
-        const frame = f.start + Math.round((f.end - f.start) * 0.75);
-        const output = path.join(pdir, `scene-${String(i).padStart(2, '0')}.jpg`);
-        await renderStill({composition, serveUrl, output, frame, inputProps, chromiumOptions, imageFormat: 'jpeg', jpegQuality: 80, logLevel: 'error'});
-        files.push(output); process.stdout.write(`  scene ${i} ✔\n`);
+        const n = v.scenes[i].cameras?.length || 1, len = (f.end - f.start) / n;
+        for (let k = 0; k < n; k++) {   // one still per shot, 75 % into it (both caption lines visible in the last one)
+          const frame = f.start + Math.round(len * k + len * 0.75);
+          const output = path.join(pdir, `scene-${String(i).padStart(2, '0')}${n > 1 ? String.fromCharCode(97 + k) : ''}.jpg`);
+          await renderStill({composition, serveUrl, output, frame, inputProps, chromiumOptions, imageFormat: 'jpeg', jpegQuality: 80, logLevel: 'error'});
+          files.push(output);
+        }
+        process.stdout.write(`  scene ${i} ✔\n`);
       }
       uv(['tools/tile_images.py', path.join(pdir, 'sheet.jpg'), '--cols', '5', ...files]);
       console.log(`✔ preview: ${path.join(pdir, 'sheet.jpg')}`);

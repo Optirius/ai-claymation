@@ -8,6 +8,8 @@ All option lists live in `src/engine/catalog.json` (the validator uses the same 
   "bpm": 120,                       // optional (default 120); required with your own music
   "music": "track.mp3",             // optional, file inside the draft folder
   "musicOffset": 0.0,               // optional, seconds skipped at the start of the track
+  "beatsFile": "music_analysis.json", // optional, from analyze_beats.py --json: cuts follow the real beat grid
+  "stopMotion": false,              // optional: stepped animation + wobble
   "sfx": true,                      // optional whoosh/impact on cuts
   "flagColors": ["#b3252a", "#d4a62a", "#b3252a"],  // palace banners + flag props
   "characters": {                   // optional custom looks, referenced by key in groups[].kind
@@ -23,11 +25,14 @@ All option lists live in `src/engine/catalog.json` (the validator uses the same 
 |---|---|---|
 | `beats` | number | length in beats (8 = 4 s at 120 BPM) |
 | `captions` | `[white, red?]` | red line pops in ~45 % through the scene |
-| `set` | `palace` `field` `snow` `city` `desert` `village` `jungle` `room` | backdrop |
-| `mood` | `interior` `day` `warm` `smoky` `sunset` `fire` `cold` `night` | lighting/sky; default depends on set |
+| `set` | `palace` `field` `snow` `city` `desert` `village` `jungle` `room` `paddy` | backdrop (`paddy`: rural South-Asian fields, muddy path, palms, huts) |
+| `mood` | `interior` `day` `warm` `smoky` `sunset` `fire` `cold` `night` `mist` `dawn` `memorial` | lighting/sky; `dawn` = golden backlight, `memorial` = dark with golden rim light |
 | `camera` | `{from, to, look, lookTo?, fov?}` | eased move from → to while looking at look → lookTo; fov default 38 |
+| `cameras` | camera[] | instead of `camera`: several shots cut evenly across the scene (quick cuts) |
+| `speed` | number | animation speed, e.g. 0.4 = slow motion for an impact |
+| `card` | `{title, subtitle?, color?}` | 2D title card instead of a 3D shot (no set/camera/captions needed); `\n` splits the title |
 | `groups` | Group[] | figures |
-| `props` | `{type, at:[x,z], s?, facing?}[]` | `fire smoke hut tent cannon pedestal flag tree palm rock table pyramid cathedral` |
+| `props` | `{type, at:[x,z], s?, facing?}[]` | `fire smoke hut tent cannon pedestal flag tree palm rock table pyramid cathedral bush log sandbags rifle burst mortar`: `burst` = repeating dirt hits from gunfire, `mortar` = one big blast (`delay` seconds), `flag` waves in `flagColors` |
 | `particles` | `confetti` `embers` `snow` `rain` | |
 | `energy` | 0 / 1 / 2 | beat punch strength (see SKILL.md) |
 | `shake` | number | camera shake, 0.3 subtle … 1 heavy |
@@ -37,30 +42,36 @@ All option lists live in `src/engine/catalog.json` (the validator uses the same 
 | field | notes |
 |---|---|
 | `kind` | preset or key of `characters` |
-| `action` | `idle march run fight shiver trudge cheer wave point napoleon smug angry sad shocked fallen` |
+| `action` | `idle march run fight shiver trudge cheer wave point napoleon smug angry sad shocked fallen aim kneel_aim kneel crouch halt salute determined` (`aim`/`kneel_aim` fire with muzzle flashes) |
 | `at: [x, z]` | position; `y` to stand on something (pedestal top = 1.32) |
 | `facing` | degrees: 0 faces the camera (+z), 90 faces right (+x), −90 left, 180 away |
 | `count`, `formation` | `single` (default for 1), `block` (grid, `cols`, `spacing` 1.4), `line`, `scatter` (`spread`) |
 | `move: [dx, dz]` | walks this far during the scene (or until `then.at`) |
 | `then: {at, action}` | switch action at a fraction of the scene, e.g. march then `shocked` at 0.5 |
 | `fallen` | fraction of members lying down (aftermath) |
-| `silhouette` | black figures, glowing red eyes |
+| `silhouette` | black figures, glowing red eyes (for enemies) |
+| `weapon` | override the character's weapon for this group (e.g. `lmg`) |
 
 Presets: napoleon, french, russian, redcoat, officer, king, queen, knight, legionary, samurai, viking, pirate,
 gentleman, peasant, woman, ww2_soldier, guerrilla, pharaoh, monk.
 
 Character fields (all optional, override the preset): `coat front pants boots skin hair hatColor` (#rrggbb),
 `plume cape` (#rrggbb or null), `hairStyle` (short long bun bald), `hat` (none bicorne tricorne shako crown
-helmet roman_helmet knight_helmet viking_helmet kabuto cap tophat straw turban nemes flower), `weapon` (none
-musket spear sword axe pistol torch staff), `belts buttons mustache beard dress` (bool), `scale` (1 = normal, 0.8 child).
+helmet roman_helmet knight_helmet viking_helmet kabuto cap tophat straw turban nemes beret flower), `weapon` (none
+musket spear sword axe pistol torch staff rifle lmg), `belts buttons mustache beard dress` (bool), `scale` (1 = normal, 0.8 child),
+`girth` (1 = normal, 1.15 stocky), `build` (`human` default, `chibi`). Give recurring people distinct skin/hair/moustache/hat so they stay recognisable.
 
 ## Coordinates and camera cookbook
 
-x = right, y = up, z = toward the camera. A figure is ~2.7 units tall; its **face is at y ≈ 2.05** (+1.32 on a pedestal).
+x = right, y = up, z = toward the camera. Standing figures' **face is at y ≈ 2.08** (+1.32 on a pedestal; ≈ 1.55 when kneeling or crouching).
+
+Figures default to the **human** build (realistic proportions, smaller head). Set `"build": "chibi"` on a character for the big-head cartoon look.
+Human heads are small: keep close-ups **2.2-3 units** from the face (fov 32-38). Closer than ~1.6 shows only a nose.
 
 | shot | from | to | look |
 |---|---|---|---|
-| face close-up (subject at 0,0) | `[0.8, 2.2, 3.6]` | `[0.3, 2.15, 2.6]` | `[0, 1.78, 0]` (aim below the face so it sits above the captions) |
+| face close-up (subject at 0,0, facing camera) | `[0.6, 2.2, 3.0]` | `[0.35, 2.15, 2.4]` | `[0, 1.85, 0]` (aim below the face so it sits above the captions) |
+| close-up of someone facing 180 (kneeling/crouching) | `[0.8, 1.55, -2.5]` | `[0.65, 1.55, -2.1]` | `[0, 1.4, 0]`: camera on the −z side, at or below head height |
 | medium, 2-3 people | `[0, 2.2, 7]` | `[0, 2.2, 5.5]` | `[0, 1.9, 0]` |
 | wide group push-in | `[0, 3.2, 15]` | `[0, 2.2, 9.5]` | `[0, 1.5, 0]` |
 | crane-up army reveal | `[1.5, 1.4, 8]` | `[0, 15, 20]` | `[0, 2, 0]` → lookTo `[0, 0, -8]` |
