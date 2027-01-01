@@ -32,14 +32,14 @@ All option lists live in `src/engine/catalog.json` (the validator uses the same 
 |---|---|---|
 | `beats` | number | length in beats (8 = 4 s at 120 BPM) |
 | `captions` | `[white, red?]` | red line pops in ~45 % through the scene |
-| `set` | `palace` `field` `snow` `city` `desert` `village` `jungle` `room` `paddy` | backdrop (`paddy`: rural South-Asian fields, muddy path, palms, huts) |
+| `set` | `palace` `field` `snow` `city` `desert` `village` `jungle` `room` `paddy` `lake` | backdrop (`lake`: hill-country lake, grassy bank for z > −4, open water beyond, so figures on the bank face 180; `paddy`: rural South-Asian fields, muddy path, palms, huts) |
 | `mood` | `interior` `day` `warm` `smoky` `sunset` `fire` `cold` `night` `mist` `dawn` `memorial` | lighting/sky; `dawn` = golden backlight, `memorial` = dark with golden rim light |
 | `camera` | `{from, to, look, lookTo?, fov?}` | eased move from → to while looking at look → lookTo; fov default 38 |
 | `cameras` | camera[] | instead of `camera`: several shots cut evenly across the scene (quick cuts) |
 | `speed` | number | animation speed, e.g. 0.4 = slow motion for an impact |
 | `card` | `{title, subtitle?, color?}` | 2D title card instead of a 3D shot (no set/camera/captions needed); `\n` splits the title |
 | `groups` | Group[] | figures |
-| `props` | `{type, at:[x,z], s?, facing?}[]` | `fire smoke hut tent cannon pedestal flag tree palm rock table pyramid cathedral bush log sandbags rifle burst mortar`: `burst` = repeating dirt hits from gunfire, `mortar` = one big blast (`delay` seconds), `flag` waves in `flagColors` |
+| `props` | `{type, at:[x,z], s?, facing?}[]` | `fire smoke hut tent cannon pedestal flag tree palm rock table pyramid cathedral bush log sandbags rifle burst mortar splash speedboat launch grave`: `burst` = repeating dirt hits from gunfire, `mortar` = one big blast (`delay` seconds), `splash` = shell hits on water, `speedboat`/`launch` = enemy boats with crew (`facing` 0 = bow to camera, `move: [dx, dz]`, `sink` = second it is hit and goes down; divide by nothing but the scene `speed`, and put it on a beat), `flag` waves in `flagColors` |
 | `particles` | `confetti` `embers` `snow` `rain` | |
 | `energy` | 0 / 1 / 2 | beat punch strength (see SKILL.md); also picks the music mode |
 | `music` | `quiet` `muffled` `groove` `full` | override the music mode (default: 0 → quiet, 1 → muffled before the first drop, then groove, 2 → full) |

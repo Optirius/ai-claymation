@@ -5,7 +5,7 @@ import {random} from 'remotion';
 
 /** effects that can be used in a scene's "sfx" list */
 export const SFX = ['gunshot', 'mg', 'explosion', 'shell', 'crowd_cheer', 'battle_cry', 'shout', 'gasp', 'murmur', 'clang', 'cell_door', 'bolt', 'door', 'camera', 'horn', 'bugle',
-  'drumroll', 'march', 'run', 'thud', 'horse', 'hooves', 'birds', 'crickets', 'fire', 'wind', 'rain', 'heartbeat', 'tinnitus', 'shing', 'flap', 'whoosh', 'riser', 'impact', 'hit', 'boom'];
+  'drumroll', 'march', 'run', 'thud', 'horse', 'hooves', 'birds', 'crickets', 'fire', 'wind', 'rain', 'heartbeat', 'tinnitus', 'shing', 'flap', 'whoosh', 'riser', 'impact', 'hit', 'boom', 'motor', 'splash'];
 export const MUSIC_MODES = ['quiet', 'muffled', 'groove', 'full'];
 
 export function soundPlan(v, time) {
@@ -53,9 +53,12 @@ export function soundPlan(v, time) {
     }
     // explosions: when each dirt burst really goes off, at most one a beat
     let lastBoom = -9;
-    props.map((p, j) => ({p, j})).filter(({p}) => p.type === 'burst').flatMap(({p, j}) => {
+    props.map((p, j) => ({p, j})).filter(({p}) => p.type === 'burst' || p.type === 'splash').flatMap(({p, j}) => {
       const ph = random(`burst${j}`), out = []; for (let k = ph > 0.75 ? 1 : Math.ceil(ph) || 1; ; k++) {const t = t0 + (k - ph) / 0.75 / spd; if (t > t1 - 0.2) break; out.push({t, p});} return out;
-    }).sort((a, c) => a.t - c.t).forEach(({t, p}) => {if (t - lastBoom > 60 / v.bpm * 1.4) {lastBoom = t; cue('explosion', t, {gain: 0.5, far: p.at[1] < -5 ? 0.7 : 0.4, pan: panOf(p.at[0])});}});
+    }).sort((a, c) => a.t - c.t).forEach(({t, p}) => {if (t - lastBoom > 60 / v.bpm * 1.4) {lastBoom = t; cue('explosion', t, {gain: 0.5, far: p.at[1] < -5 ? 0.7 : 0.4, pan: panOf(p.at[0])}); if (p.type === 'splash') cue('splash', t, {gain: 0.8, pan: panOf(p.at[0])});}});
+    const boats = props.filter((p) => p.type === 'launch' || p.type === 'speedboat');
+    if (boats.length) cue('motor', t0, {dur: len, gain: Math.min(1.2, 0.7 + 0.1 * boats.length), far: Math.min(...boats.map((p) => Math.abs(p.at[1]))) > 20 ? 0.5 : 0.2});
+    for (const p of boats) if (p.sink !== undefined) {const t = t0 + p.sink / spd; if (t < t1 - 0.1) {cue('explosion', t, {seen: true, gain: 1, far: 0.2, pan: panOf(p.at[0])}); cue('splash', t, {seen: true, pan: panOf(p.at[0])});}}
     for (const p of mortars) {const t = t0 + (p.delay ?? 0) / spd;
       cue('shell', t, {seen: true, dur: Math.min(0.95, Math.max(0.35, t - t0 + 0.3)), pan: panOf(p.at[0])}); cue('explosion', t, {seen: true, gain: 1.15, pan: panOf(p.at[0])}); cue('tinnitus', t, {seen: true, dur: 1.8}); cue('heartbeat', t + 0.7, {dur: Math.max(0.5, t1 - t - 1.2)});}
     if (props.some((p) => p.type === 'cannon')) for (let k = 0; k < end - b; k += 2) cue('explosion', time(b + k), {gain: 0.7, far: 0.3});
@@ -75,7 +78,7 @@ export function soundPlan(v, time) {
     if (sc.particles === 'rain') cue('rain', t0, {dur: len});
     if (sc.particles === 'confetti') {cue('camera', time(b + 1)); cue('crowd_cheer', t0, {dur: Math.min(3, len), gain: 0.7});}
     if (sc.set === 'snow' || sc.mood === 'cold' || sc.mood === 'mist' || sc.mood === 'memorial') cue('wind', t0, {dur: len});
-    const calm = !has('burst') && !mortars.length && !act(['aim', 'kneel_aim', 'fight']).length && ['village', 'field', 'paddy', 'jungle'].includes(sc.set);
+    const calm = !has('burst') && !has('splash') && !boats.length && !mortars.length && !act(['aim', 'kneel_aim', 'fight']).length && ['village', 'field', 'paddy', 'jungle', 'lake'].includes(sc.set);
     if (calm && (mode === 'quiet' || mode === 'muffled')) cue(sc.mood === 'night' ? 'crickets' : 'birds', t0, {dur: Math.min(len, 2.5)});
   });
   // everything sits on the quarter-beat grid, except sounds tied to an exact picture moment (shot cuts, a mortar hit)

@@ -129,6 +129,11 @@ def fire(d=3):
     return fade(norm(x), .2, .4)
 def wind(d=3): d = d or 3; t = T(d); return fade(norm(sum(flt(noise(d), f, f * 1.3) * (.55 + .45 * np.sin(2 * np.pi * (r * t + p))) for f, r, p in [(260, .23, 0), (480, .31, .3), (900, .17, .6)])), .4, .6)
 def rain(d=3): d = d or 3; return fade(norm(flt(noise(d), 1200, 9000)), .3, .4)
+def motor(d=3):         # boat engine: exhaust pops, eight to the beat
+    d = d or 3; out = np.zeros(int((d + .3) * SR)); k = 0.0; t = T(.14); pop = np.tanh((sine(62 + 40 * np.exp(-t * 50)) + flt(noise(.14), 90, 700) * 1.2) * 2) * np.exp(-t * 26)
+    while k < d: add(out, k, pop, rng.uniform(.75, 1)); k += BEAT / 8
+    return fade(norm(out[:int(d * SR)] + flt(noise(len(out) / SR), 300, 1800)[:int(d * SR)] * .1), .15, .3)
+def splash(d=0): t = T(1.1); return norm(flt(noise(1.1), 350, 5500) * np.clip(t / .03, 0, 1) * np.exp(-t * 5) + sine(60 + 60 * np.exp(-t * 20)) * np.exp(-t * 10) * .7)
 def heartbeat(d=2):
     d = d or 2; out = np.zeros(int((d + .5) * SR)); k = 0.0; t = T(.25); b = sine(42 + 45 * np.exp(-t * 30)) * np.exp(-t * 16)
     while k < d: add(out, k, b); add(out, k + BEAT / 4, b, .65); k += BEAT
@@ -142,14 +147,14 @@ def riser(d=2.4):       d = d or 2.4; t = T(d); u = t / d; return fade(norm(flt(
 def impact(d=0):        t = T(1.5); return norm(np.tanh(sine(36 + 95 * np.exp(-t * 10)) * 2.5) * np.exp(-t * 2.4) + flt(noise(1.5), 700, 7000) * np.exp(-t * 20) * .9)
 def hit(d=0):           t = T(.5); return norm(np.tanh(sine(55 + 140 * np.exp(-t * 40)) * 2) * np.exp(-t * 11) + flt(noise(.5), 1500) * np.exp(-t * 40) * .9)
 def boom(d=0):          t = T(3.6); return norm(np.tanh(sine(28 + 70 * np.exp(-t * 5)) * 2.6) * np.exp(-t * 1.1) + flt(noise(3.6), None, 1500) * np.exp(-t * 5) * 1.4)
-FX = {f.__name__: f for f in (gunshot, mg, explosion, shell, crowd_cheer, battle_cry, shout, gasp, murmur, clang, cell_door, bolt, door, camera, horn, bugle, drumroll, march, run, thud, horse, hooves, birds, crickets, fire, wind, rain, heartbeat, tinnitus, shing, flap, whoosh, riser, impact, hit, boom)}
+FX = {f.__name__: f for f in (gunshot, mg, explosion, shell, crowd_cheer, battle_cry, shout, gasp, murmur, clang, cell_door, bolt, door, camera, horn, bugle, drumroll, march, run, thud, horse, hooves, birds, crickets, fire, wind, rain, heartbeat, tinnitus, shing, flap, whoosh, riser, impact, hit, boom, motor, splash)}
 LEAD = {"shell", "whoosh", "riser", "drumroll"}
 #        level in the mix, reverb send, ducking of the music (0-1), length of the duck (s)
-MIX = {"gunshot": (.62, .22, .35, .12), "mg": (.55, .2, .35, 0), "explosion": (.68, .35, .55, .5), "shell": (.3, .25, .45, 0), "crowd_cheer": (.5, .35, .05, 0), "battle_cry": (.45, .3, .05, 0),
+MIX = {"gunshot": (.62, .22, .35, .12), "mg": (.55, .2, .35, 0), "explosion": (.68, .35, .55, .5), "shell": (.11, .25, .2, 0), "crowd_cheer": (.5, .35, .05, 0), "battle_cry": (.45, .3, .05, 0),
        "shout": (.42, .3, .05, 0), "gasp": (.4, .3, .05, .3), "murmur": (.22, .3, 0, 0), "clang": (.6, .45, .3, .5), "cell_door": (.8, .45, .5, .6), "bolt": (.5, .15, .2, .15), "door": (.75, .3, .4, .3), "camera": (.45, .1, .2, .2),
        "horn": (.42, .4, .15, 0), "bugle": (.3, .5, .2, 0), "drumroll": (.3, .2, 0, 0), "march": (.42, .15, .1, 0), "run": (.34, .12, 0, 0), "thud": (.6, .15, .2, .2), "horse": (.4, .3, .1, 0), "hooves": (.4, .15, .1, 0), "birds": (.11, .35, 0, 0),
        "crickets": (.05, .2, 0, 0), "fire": (.2, .05, 0, 0), "wind": (.16, .1, 0, 0), "rain": (.14, .05, 0, 0), "heartbeat": (.75, .05, .2, 0), "tinnitus": (.09, .1, 0, 0), "shing": (.3, .3, .1, 0), "flap": (.3, .05, 0, 0),
-       "whoosh": (.28, .1, 0, 0), "riser": (.24, .15, 0, 0), "impact": (.7, .3, .35, .3), "hit": (.42, .12, .2, .12), "boom": (.6, .4, .5, .8)}
+       "whoosh": (.28, .1, 0, 0), "riser": (.24, .15, 0, 0), "motor": (.3, .1, 0, 0), "splash": (.4, .25, .1, 0), "impact": (.7, .3, .35, .3), "hit": (.42, .12, .2, .12), "boom": (.6, .4, .5, .8)}
 
 VOICES = {"crowd_cheer", "battle_cry", "shout", "gasp", "murmur", "horse", "birds", "crickets"}   # people and animals: kept low, under the music (plan.voiceGain)
 

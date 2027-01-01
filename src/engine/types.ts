@@ -20,7 +20,7 @@ export type Group = {
   weapon?: string;              // override the character's weapon for this group
 };
 
-export type Prop = {type: string; at: [number, number]; s?: number; facing?: number; delay?: number};
+export type Prop = {type: string; at: [number, number]; s?: number; facing?: number; delay?: number; move?: [number, number]; sink?: number};   // move/sink: boats
 export type Camera = {from: V3; to: V3; look: V3; lookTo?: V3; fov?: number};
 
 export type Scene = {

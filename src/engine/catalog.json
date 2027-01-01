@@ -8,7 +8,8 @@
     "village",
     "jungle",
     "room",
-    "paddy"
+    "paddy",
+    "lake"
   ],
   "moods": [
     "interior",
@@ -72,7 +73,11 @@
     "burst",
     "mortar",
     "rifle",
-    "sandbags"
+    "sandbags",
+    "splash",
+    "speedboat",
+    "launch",
+    "grave"
   ],
   "hats": [
     "none",
