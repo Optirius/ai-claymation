@@ -32,7 +32,7 @@ All option lists live in `src/engine/catalog.json` (the validator uses the same 
 |---|---|---|
 | `beats` | number | length in beats (8 = 4 s at 120 BPM) |
 | `captions` | `[white, red?]` | red line pops in ~45 % through the scene |
-| `set` | `palace` `field` `snow` `city` `desert` `village` `jungle` `room` `paddy` `lake` `tea` | backdrop (`tea`: hill tea garden, bushes in rows with a shallow stream down the middle; `lake`: hill-country lake, grassy bank for z > −4, open water beyond, so figures on the bank face 180; `paddy`: rural South-Asian fields, muddy path, palms, huts) |
+| `set` | `palace` `field` `snow` `city` `desert` `village` `jungle` `room` `paddy` `lake` `tea` | backdrop (`tea`: hill tea garden, bushes in rows with a flowing stream down the middle (|x| < 0.8): single figures placed in it get ripples, and splashes when they move; `lake`: hill-country lake, grassy bank for z > −4, open water beyond, so figures on the bank face 180; `paddy`: rural South-Asian fields, muddy path, palms, huts) |
 | `mood` | `interior` `day` `warm` `smoky` `sunset` `fire` `cold` `night` `mist` `dawn` `memorial` | lighting/sky; `dawn` = golden backlight, `predawn` = readable blue night, `memorial` = dark with golden rim light |
 | `camera` | `{from, to, look, lookTo?, fov?}` | eased move from → to while looking at look → lookTo; fov default 38 |
 | `cameras` | camera[] | instead of `camera`: several shots cut evenly across the scene (quick cuts) |

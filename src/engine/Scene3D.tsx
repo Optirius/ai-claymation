@@ -340,6 +340,31 @@ const Water: React.FC<{t: number; z0: number; z1: number}> = ({t, z0, z1}) => {
   pos.needsUpdate = true; geom.computeVertexNormals();
   return <mesh geometry={geom} material={material} receiveShadow />;
 };
+/** Shallow stream running towards +z: travelling swells, drifting light streaks, foam curling round the bank stones. */
+const STREAM_Y = 0.13;
+const Stream: React.FC<{t: number}> = ({t}) => {
+  const geom = React.useMemo(() => {const g = new THREE.PlaneGeometry(2.1, 90, 14, 420); g.rotateX(-Math.PI / 2); g.translate(0, 0, -20); return g;}, []);
+  const material = React.useMemo(() => new THREE.MeshStandardMaterial({color: '#5b8a92', roughness: 0.22, metalness: 0.15, bumpMap: clayTexture(), bumpScale: 0.4}), []);
+  const pos = geom.attributes.position as THREE.BufferAttribute;
+  for (let i = 0; i < pos.count; i++) {const x = pos.getX(i), z = pos.getZ(i), q = z - t * 1.5;     // everything moves downstream at 1.5 units/s
+    pos.setY(i, STREAM_Y + 0.03 * Math.sin(q * 3.1 + x * 1.7) + 0.022 * Math.sin(q * 5.3 - x * 3.4) + 0.014 * Math.sin(q * 9.7 + x * 5.1 + Math.sin(t * 2)));}
+  pos.needsUpdate = true; geom.computeVertexNormals();
+  return <>
+    <mesh geometry={geom} material={material} receiveShadow />
+    {Array.from({length: 70}).map((_, i) => {const sp = 1.2 + random(`sv${i}`) * 0.9, z = ((random(`sz${i}`) * 44 + t * sp) % 44) - 30, x = (random(`sx${i}`) - 0.5) * 1.5 + 0.08 * Math.sin(t * 2 + i), l = 0.16 + random(`sl${i}`) * 0.34;
+      return <Part key={i} g="sphere" c={i % 3 ? '#b9dbe2' : '#e6f4f6'} o={i % 3 ? 0.55 : 0.8} p={[x, STREAM_Y + 0.045, z]} s={[0.022 + random(`sw${i}`) * 0.02, 0.008, l]} r={[0, 0.25 * Math.sin(t * 1.7 + i), 0]} shadow={false} />;})}
+    {Array.from({length: 40}).map((_, i) => {const sd = i % 2 ? 1 : -1, b = 0.5 + 0.5 * Math.sin(t * 5 + i * 1.9);
+      return <Part key={`f${i}`} g="sphere" c="#e9f4f4" o={0.7} p={[sd * (0.78 + random(`fx${i}`) * 0.16), STREAM_Y + 0.03 + b * 0.02, 12 - i * 1.05]} s={[0.035 + b * 0.025, 0.015, 0.12 + b * 0.07]} shadow={false} />;})}
+  </>;
+};
+/** rings, a wake and droplets around someone moving in the stream */
+const Wade: React.FC<{x: number; z: number; t: number; dir: number; low: boolean; still: boolean; seed: number}> = ({x, z, t, dir, low, still, seed}) => <group position={[x, STREAM_Y + 0.05, z]} rotation={[0, dir, 0]}>
+  {[0, 1, 2].map((i) => {const k = (t * 1.1 + i / 3) % 1, r = (low ? 0.45 : 0.22) + k * 0.75;
+    return <mesh key={i} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.005 * i, low ? 0.55 : 0]}><ringGeometry args={[r, r + 0.035 + 0.03 * (1 - k), 40]} /><meshStandardMaterial color="#e3f2f4" transparent opacity={0.7 * (1 - k)} depthWrite={false} roughness={0.4} /></mesh>;})}
+  {!still && Array.from({length: low ? 16 : 10}).map((_, j) => {const k = (t * 1.9 + random(`wd${seed}${j}`)) % 1, a = random(`wa${seed}${j}`) * Math.PI * 2, v = 0.35 + random(`wv${seed}${j}`) * 0.5, sd = j % 2 ? 1 : -1;
+    return <Part key={`d${j}`} g="sphere" c="#eef8fa" p={[(low ? sd * 0.42 : 0) + Math.cos(a) * k * v * 0.6, 1.7 * v * k - 1.9 * v * k * k, (low ? 0.75 : 0.1) + Math.sin(a) * k * v * 0.6]} s={0.032 * (1 - k * 0.5)} shadow={false} />;})}
+  {low && [-1, 1].flatMap((sd) => [0, 1, 2, 3].map((j) => <Part key={`k${sd}${j}`} g="sphere" c="#e3f2f4" o={Math.round((0.7 - j * 0.15) * 20) / 20} p={[sd * (0.3 + j * 0.13), 0.01, 0.5 - j * 0.5 + 0.05 * Math.sin(t * 8 + j)]} s={[0.05, 0.02, 0.26]} r={[0, sd * -0.25, 0]} shadow={false} />))}
+</group>;
 const Leafy: React.FC<{x: number; z: number; s: number; i: number}> = ({x, z, s, i}) => <group position={[x, 0, z]} scale={s}>
   <Part g="cyl" c="#5a3e26" p={[0, 1.2, 0]} s={[0.2, 2.4, 0.2]} /><Part g="sphere" c={i % 3 === 0 ? '#3f6f2c' : i % 3 === 1 ? '#4d7f34' : '#56883a'} p={[0, 3.2, 0]} s={[1.7, 1.6, 1.7]} />
   <Part g="sphere" c="#467530" p={[0.8, 2.7, 0.3]} s={[1, 0.9, 1]} /></group>;
@@ -349,9 +374,8 @@ const SetView: React.FC<{set: string; burning: boolean; flag: string[]; t: numbe
     case 'tea':   // hill-country tea garden: clipped bushes in rows, shade trees, a shallow stream down the middle (|x| < 0.8)
       return <>
         <Part g="box" c="#5f4a30" p={[0, 0.01, -20]} s={[3.1, 0.03, 90]} shadow={false} />
-        <Part g="box" c="#587a78" p={[0, 0.03, -20]} s={[1.5, 0.03, 90]} shadow={false} />
-        {Array.from({length: 46}).map((_, i) => {const sd = i % 2 ? 1 : -1; return <Part key={`bk${i}`} g="sphere" c={i % 3 ? '#6b5436' : '#77715f'} p={[sd * (0.95 + random(`tb${i}`) * 0.35), 0.02, 13 - i * 1.05]} s={[0.35 + random(`tc${i}`) * 0.2, 0.13, 0.5]} shadow={false} />;})}
-        {Array.from({length: 12}).map((_, i) => <Part key={`rp${i}`} g="sphere" c="#a9ccd6" p={[(random(`rp${i}`) - 0.5) * 0.9, 0.05, 11 - ((i * 3.1 - t * 0.5) % 37 + 37) % 37]} s={[0.2, 0.01, 0.05]} shadow={false} />)}
+        <Stream t={t} />
+        {Array.from({length: 46}).map((_, i) => {const sd = i % 2 ? 1 : -1; return <Part key={`bk${i}`} g="sphere" c={i % 3 ? '#6b5436' : '#77715f'} p={[sd * (1.02 + random(`tb${i}`) * 0.32), 0.1, 13 - i * 1.05]} s={[0.35 + random(`tc${i}`) * 0.2, 0.13, 0.5]} shadow={false} />;})}
         {Array.from({length: 24}).flatMap((_, r) => [-1, 1].flatMap((sd) => Array.from({length: 9}).map((__, j) => {const q = random(`te${r}${sd}${j}`);
           return <Part key={`t${r}${sd}${j}`} g="sphere" c={q < 0.33 ? '#3f7a34' : q < 0.66 ? '#4a8a3a' : '#437f38'} p={[sd * (2.5 + j * 1.28) + (q - 0.5) * 0.2, 0.34, 12 - r * 1.75]} s={[0.68, 0.42 + q * 0.1, 0.6]} />;})))}
         {scatter('teatree', 20, (x, z) => Math.abs(x) < 4.5 || z > 9).map(([x, z, s], i) => <group key={`st${i}`} position={[x, 0, z]} scale={s}>
@@ -555,6 +579,9 @@ export const Scene3D: React.FC<{sc: Scene; script: VideoScript; local: number; d
     </mesh>
     <SetView set={sc.set ?? 'field'} burning={burning} flag={flag} t={t} />
     {sc.props?.map((pr, i) => <PropView key={i} p={pr} t={t} flag={flag} i={i} prog={p} />)}
+    {sc.set === 'tea' && (sc.groups ?? []).flatMap((g, i) => {
+      const act = g.then && p >= g.then.at ? g.then.action : g.action, mp = Math.min(1, p / (g.then?.at ?? 1)), x = g.at[0] + (g.move?.[0] ?? 0) * mp, z = g.at[1] + (g.move?.[1] ?? 0) * mp;
+      return (g.count ?? 1) > 1 || g.y || Math.abs(x) > 0.85 || act === 'fallen' ? [] : [<Wade key={`wade${i}`} x={x} z={z} still={!['crawl', 'run', 'fight', 'march', 'throw'].includes(act)} t={['crawl', 'run', 'fight', 'march', 'throw'].includes(act) ? t : t * 0.5} dir={((g.facing ?? 0) * Math.PI) / 180} low={act === 'crawl'} seed={i} />];})}
     {(sc.groups ?? []).map((g, i) => <GroupView key={i} g={g} gi={i} t={t} p={p} script={script} />)}
     {sc.particles && <Particles type={sc.particles} t={t} center={L} cam={cam} />}
   </>;

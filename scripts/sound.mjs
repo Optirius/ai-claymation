@@ -40,6 +40,7 @@ export function soundPlan(v, time) {
     const size = (l) => l.reduce((a, x) => a + (x.g.count ?? 1), 0), panOf = (x) => Math.max(-0.8, Math.min(0.8, x / 6));
     const inside = (x, t) => t >= x.from - 0.02 && t < x.to - 0.05;
     const mortars = props.filter((p) => p.type === 'mortar');
+    if (sc.set === 'tea') for (const x of act(['crawl'])) if (Math.abs(x.g.at[0]) < 0.85 && (x.g.count ?? 1) === 1) for (let k = 0; k < end - b; k++) if (inside(x, time(b + k))) cue('splash', time(b + k), {gain: 0.28});   // elbows in the stream
 
     // gunfire: near shooters crack on the beat plus half/quarter beats; far ones sit back in the mix
     for (const x of act(['aim', 'kneel_aim'])) {
