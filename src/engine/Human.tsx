@@ -246,9 +246,7 @@ export const HumanFigure: React.FC<{style: Style; action: Action; t: number; ph?
         </group>}
         <Part g="cyl" c={c(k.skin)} p={[0, 0.84, -0.01]} s={[0.092, 0.2, 0.092]} />
         <group position={[0, 2.08 - HIP - 0.03, 0]} rotation={[P.headTilt + (aimRig ? 0.16 : 0), P.headYaw - (aimRig ? aimRig.tw * 0.9 : 0), aimRig ? 0.12 : 0]} scale={0.92}>
-          <Part g="sphere" c={c(k.skin)} s={longFace ? [0.222, 0.29, 0.25] : [0.235, 0.285, 0.255]} />
-          <Part g="sphere" c={c(k.skin)} p={[0, longFace ? -0.14 : -0.12, 0.045]} s={longFace ? [0.158, 0.19, 0.195] : [0.18, 0.165, 0.2]} />
-          <Part g="sphere" c={c(k.skin)} p={[0, longFace ? -0.235 : -0.2, 0.125]} s={longFace ? [0.068, 0.065, 0.07] : [0.075, 0.06, 0.07]} />
+          <Part g="head" c={c(k.skin)} p={[0, -0.02, 0.01]} s={longFace ? [0.225, 0.3, 0.255] : [0.238, 0.29, 0.26]} />
           <Part g="capsule" c={c(k.skin)} p={[0, 0.075, 0.2]} s={[0.05, 0.16, 0.05]} r={[0, 0, Math.PI / 2]} />
           {[-1, 1].map((sd) => <group key={`ear${sd}`} position={[sd * 0.232, 0, -0.01]}>
             <Part g="sphere" c={c(k.skin)} s={[0.035, 0.068, 0.045]} />

@@ -46,6 +46,25 @@ export function mat(color: string, emissive?: string, opacity = 1) {
   return m;
 }
 
+/** One smooth head surface: a sphere whose lower half tapers into a narrower jaw and a slightly forward chin,
+ *  so face and jaw share one continuous shading (no seams between separate balls). */
+function headGeometry() {
+  const g = new THREE.SphereGeometry(1, 64, 48), p = g.attributes.position as THREE.BufferAttribute;
+  for (let i = 0; i < p.count; i++) {
+    let x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+    if (y < 0) {
+      const d = -y;                                   // 0 at the cheekbones → 1 at the chin
+      x *= 1 - 0.34 * Math.pow(d, 1.6);              // narrower jaw
+      z *= 1 - 0.12 * Math.pow(d, 1.4);
+      if (z > 0) z += 0.1 * Math.pow(d, 2) * z;      // chin comes forward a little
+      y *= 1 + 0.08 * d;                              // slightly longer lower face
+    }
+    p.setXYZ(i, x, y, z);
+  }
+  g.computeVertexNormals();
+  return g;
+}
+
 let G: Record<string, THREE.BufferGeometry> | null = null;
 export function geo(name: string) {
   if (!G) G = {
@@ -56,6 +75,7 @@ export function geo(name: string) {
     roof: new THREE.ConeGeometry(1, 1, 4),
     capsule: new THREE.CapsuleGeometry(0.5, 1, 10, 24),
     torus: new THREE.TorusGeometry(1, 0.25, 12, 40, Math.PI),
+    head: headGeometry(),
   };
   return G[name];
 }
