@@ -35,6 +35,21 @@ deletes drafts. Only do that when the user asks.
 Every video gets one mixed soundtrack: music plus **story sounds that match what is on screen**, placed on the beat.
 `scripts/sound.mjs` picks the sounds from the scenes, `tools/soundtrack.py` synthesises and mixes them (nothing to license).
 
+**Rule: every sound must match the music's tempo, sync and beat style.** This applies to any sound, whether automatic, added by hand,
+newly synthesised or a recording the user supplies:
+
+- **Tempo:** repeating sounds (boots, gunfire, hooves, drums, heartbeat) repeat at a beat, half-beat or quarter-beat of the video's `bpm`, never at a
+  speed of their own. Lengths are given in beats (`"beats"`), so they end on a beat too.
+- **Sync:** the hit itself, not the start of the file, lands on the beat: main hits on whole beats, the biggest on the first beat of a bar or the drop,
+  extra shots on 0.5 or 0.25 steps (`"beat": 1.5`). Trim silence from the start of recordings. Lead-in sounds (whoosh, riser, shell whistle, drumroll)
+  *end* on the beat. If a sound belongs to something visible (a blast, a door), move the picture onto the beat as well, so all three meet.
+- **Beat style:** it should feel like part of the track: short, punchy and percussive over hype scenes, soft and sparse in quiet ones. Tonal sounds
+  (horn, bugle, ringing) should fit the track's key. Loud hits briefly duck the music; nothing masks the kick or runs through a `stop`.
+- **Built in:** the planner snaps every cue to the nearest quarter beat and repeating effects take their speed from the beat. Only shot-cut whooshes and a
+  `mortar` hit keep their exact picture time; choose the mortar's `delay` so it falls on a beat. New effects must use `BEAT` in `tools/soundtrack.py`.
+- **Check it:** after `sound <slug>`, compare the cue times in `soundtrack.json` with its `beats` list. Fix or remove any hit that is off the beat
+  without something on screen to explain it.
+
 - **Work on sound alone** with `node scripts/cli.mjs sound <slug>` (about 10 s). It writes `soundtrack.wav`, `soundtrack.json` (every
   cue and its time) and, if the video was rendered before, `<slug>-sound.mp4`: the last render with the new sound.
 - **Automatic:** `aim`/`kneel_aim` → gunfire (an `lmg` fires bursts), `burst`/`cannon`/`mortar` → explosions (a mortar gets a falling whistle,

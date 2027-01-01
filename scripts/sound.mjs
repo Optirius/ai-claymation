@@ -23,10 +23,10 @@ export function soundPlan(v, time) {
     if (sc.stop) cue('clang', time(end - (sc.stop === true ? 1 : sc.stop)), {gain: 0.9});
 
     // ---- the edit: cuts, drops, red line
-    if (i && e > 0) cue('whoosh', t0 + 0.03, {gain: 0.9, pan: i % 2 ? -0.4 : 0.4});
+    if (i && e > 0) cue('whoosh', t0, {gain: 0.9, pan: i % 2 ? -0.4 : 0.4});
     if (i && e === 2 && (prev.energy ?? 1) !== 2) {cue('impact', t0); if (!prev.stop) cue('riser', t0, {dur: Math.min(2.4, t0 - scenes[i - 1].t0), gain: 0.9});}
     const shots = sc.cameras?.length ?? 1;
-    for (let k = 1; k < shots; k++) cue('whoosh', t0 + (len * k) / shots + 0.03, {gain: 0.55, dur: 0.22});
+    for (let k = 1; k < shots; k++) cue('whoosh', t0 + (len * k) / shots, {cut: true, gain: 0.55, dur: 0.22});
     if (sc.captions?.[1] && e > 0) cue('hit', t0 + len * 0.42 + 0.06, {gain: e === 2 ? 1 : 0.8});
     if (sc.card) {cue('boom', t0); cue('crowd_cheer', t0 + 0.1, {dur: Math.min(len, 3.5), gain: 0.95});}
     (sc.sfx ?? []).forEach((c) => {const {type, beat: at = 0, beats, ...o} = typeof c === 'string' ? {type: c} : c;
@@ -57,7 +57,7 @@ export function soundPlan(v, time) {
       const ph = random(`burst${j}`), out = []; for (let k = ph > 0.75 ? 1 : Math.ceil(ph) || 1; ; k++) {const t = t0 + (k - ph) / 0.75 / spd; if (t > t1 - 0.2) break; out.push({t, p});} return out;
     }).sort((a, c) => a.t - c.t).forEach(({t, p}) => {if (t - lastBoom > 60 / v.bpm * 1.4) {lastBoom = t; cue('explosion', t, {gain: 0.5, far: p.at[1] < -5 ? 0.7 : 0.4, pan: panOf(p.at[0])});}});
     for (const p of mortars) {const t = t0 + (p.delay ?? 0) / spd;
-      cue('shell', t, {dur: Math.min(0.95, Math.max(0.35, t - t0 + 0.3)), pan: panOf(p.at[0])}); cue('explosion', t, {gain: 1.15, pan: panOf(p.at[0])}); cue('tinnitus', t + 0.15, {dur: 1.8}); cue('heartbeat', t + 0.7, {dur: Math.max(0.5, t1 - t - 1.2)});}
+      cue('shell', t, {seen: true, dur: Math.min(0.95, Math.max(0.35, t - t0 + 0.3)), pan: panOf(p.at[0])}); cue('explosion', t, {seen: true, gain: 1.15, pan: panOf(p.at[0])}); cue('tinnitus', t, {seen: true, dur: 1.8}); cue('heartbeat', t + 0.7, {dur: Math.max(0.5, t1 - t - 1.2)});}
     if (props.some((p) => p.type === 'cannon')) for (let k = 0; k < end - b; k += 2) cue('explosion', time(b + k), {gain: 0.7, far: 0.3});
 
     // people
@@ -78,6 +78,9 @@ export function soundPlan(v, time) {
     const calm = !has('burst') && !mortars.length && !act(['aim', 'kneel_aim', 'fight']).length && ['village', 'field', 'paddy', 'jungle'].includes(sc.set);
     if (calm && (mode === 'quiet' || mode === 'muffled')) cue(sc.mood === 'night' ? 'crickets' : 'birds', t0, {dur: Math.min(len, 2.5)});
   });
+  // everything sits on the quarter-beat grid, except sounds tied to an exact picture moment (shot cuts, a mortar hit)
+  const grid = []; for (let q = 0; q <= beat * 4; q++) grid.push(time(q / 4));
+  for (const c of cues) {if (!c.cut && !c.seen) c.t = +grid.reduce((a, g) => (Math.abs(g - c.t) < Math.abs(a - c.t) ? g : a)).toFixed(3); delete c.cut; delete c.seen;}
   const stops = sections.filter((s) => s.stop !== undefined);   // nothing new starts in a stop, except its clang
   const hushed = (c) => c.type !== 'clang' && stops.some((s) => c.t >= s.stop - 0.05 && c.t < s.end - 0.05);
   const duration = time(beat), beats = []; for (let k = 0; k < beat; k++) beats.push(time(k));

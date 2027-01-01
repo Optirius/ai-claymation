@@ -12,6 +12,7 @@ import sys, json, os
 import numpy as np, soundfile as sf
 from scipy.signal import butter, sosfilt, sosfiltfilt, fftconvolve, resample_poly
 
+BEAT = .5                                                                   # seconds per beat; mix() sets it, so repeating sounds follow the music
 SR = 44100; rng = np.random.default_rng(1)
 T = lambda d: np.arange(max(1, int(d * SR))) / SR
 noise = lambda d: rng.uniform(-1, 1, max(1, int(d * SR)))
@@ -38,7 +39,7 @@ def gunshot(d=0, lo=1.0):
     return norm(np.tanh((crack + body + thump) * 2.2) + flt(noise(1.0), 300, 2500) * np.exp(-t * 6) * .18)
 def mg(d=.6):
     out = np.zeros(int((d + 1) * SR)); k = 0.0
-    while k < d: add(out, k, gunshot(lo=.7), .8 + .2 * rng.random()); k += .1 + rng.normal(0, .004)     # Bren/FAL rate: ~600 rounds a minute
+    while k < d: add(out, k, gunshot(lo=.7), .8 + .2 * rng.random()); k += BEAT / 8     # 8 rounds a beat
     return norm(out)
 def explosion(d=0):
     t = T(2.6); sub = np.tanh(sine(30 + 75 * np.exp(-t * 7)) * 2.5) * np.exp(-t * 1.9)
@@ -95,15 +96,15 @@ def bugle(d=0):         # four rising notes, solemn
 def snare(): t = T(.22); return flt(noise(.22), 1100, 9000) * np.exp(-t * 22) + sine(185 + 60 * np.exp(-t * 60)) * np.exp(-t * 26) * .7
 def drumroll(d=1.2):
     d = d or 1.2; out = np.zeros(int((d + .3) * SR)); k = 0.0
-    while k < d: add(out, k, snare(), (.25 + .75 * (k / d) ** 1.3) * rng.uniform(.8, 1)); k += .047
+    while k < d: add(out, k, snare(), (.25 + .75 * (k / d) ** 1.3) * rng.uniform(.8, 1)); k += BEAT / 16
     return norm(out)
-def march(d=2, step=.302):  # boots in step
-    d = d or 2; out = np.zeros(int((d + .3) * SR)); k = 0.0; t = T(.2)
+def march(d=2, div=2):      # boots in step, every half beat
+    step = BEAT / div; d = d or 2; out = np.zeros(int((d + .3) * SR)); k = 0.0; t = T(.2)
     while k < d:
         for _ in range(7): add(out, max(0, k + rng.normal(.008, .008)), sine(75 + 60 * np.exp(-t * 60)) * np.exp(-t * 28) + flt(noise(.2), 500, 3500) * np.exp(-t * 32) * .8, rng.uniform(.5, 1))
         k += step
     return norm(out)
-def run(d=2): return march(d, .2)
+def run(d=2): return march(d, 4)
 def thud(d=0): t = T(.6); return norm(sine(45 + 80 * np.exp(-t * 30)) * np.exp(-t * 10) + flt(noise(.6), 150, 1200) * np.exp(-t * 20))
 def horse(d=0):         # whinny: shaky glide up, then down
     t = T(1.25); u = t / 1.25; f = np.interp(u, [0, .2, .45, .7, 1], [820, 1300, 1480, 1150, 560]) * (1 + .06 * np.sin(2 * np.pi * 13 * t) * np.clip(u * 4, 0, 1))
@@ -111,8 +112,8 @@ def horse(d=0):         # whinny: shaky glide up, then down
 def hooves(d=2):
     d = d or 2; out = np.zeros(int((d + .3) * SR)); k = 0.0
     while k < d:
-        for o in (0, .09, .19): t = T(.12); add(out, k + o, sine(140 + 120 * np.exp(-t * 90)) * np.exp(-t * 40) + flt(noise(.12), 600, 2500) * np.exp(-t * 60) * .6, rng.uniform(.6, 1))
-        k += .41
+        for o in (0, BEAT / 4, BEAT / 2): t = T(.12); add(out, k + o, sine(140 + 120 * np.exp(-t * 90)) * np.exp(-t * 40) + flt(noise(.12), 600, 2500) * np.exp(-t * 60) * .6, rng.uniform(.6, 1))
+        k += BEAT
     return norm(out)
 def birds(d=3):
     d = d or 3; out = np.zeros(int((d + .4) * SR)); k = .1
@@ -130,7 +131,7 @@ def wind(d=3): d = d or 3; t = T(d); return fade(norm(sum(flt(noise(d), f, f * 1
 def rain(d=3): d = d or 3; return fade(norm(flt(noise(d), 1200, 9000)), .3, .4)
 def heartbeat(d=2):
     d = d or 2; out = np.zeros(int((d + .5) * SR)); k = 0.0; t = T(.25); b = sine(42 + 45 * np.exp(-t * 30)) * np.exp(-t * 16)
-    while k < d: add(out, k, b); add(out, k + .2, b, .65); k += .9
+    while k < d: add(out, k, b); add(out, k + BEAT / 4, b, .65); k += BEAT
     return norm(np.tanh(out * 2))
 def tinnitus(d=1.6):    d = d or 1.6; t = T(d); return fade(norm(np.sin(2 * np.pi * 3150 * t) + .4 * np.sin(2 * np.pi * 4730 * t)) * np.exp(-t * 1.3), .05, .3)
 def shing(d=0):         t = T(.7); return norm(sum(np.sin(2 * np.pi * osc(f * (1 + .5 * np.clip(t / .25, 0, 1)))) for f in (2050, 3130, 4870)) * np.exp(-t * 6) + flt(noise(.7), 5000) * np.exp(-t * 14) * .6)
@@ -221,6 +222,7 @@ def curve(sections, key, n, ramp=.05):
     for s in sections: g[int(s["start"] * SR):] = key[s["mode"]]
     k = int(ramp * SR); c = np.cumsum(np.concatenate([np.full(k, g[0]), g])); return (c[k:] - c[:-k])[:n] / k
 def mix(plan):
+    global BEAT; b_ = plan["beats"]; BEAT = (b_[-1] - b_[0]) / (len(b_) - 1)
     dur = plan["duration"]; n = int(dur * SR); sec = plan["sections"]
     LEVEL, CUT = OWN if plan.get("musicGrid") else (globals()["LEVEL"], globals()["CUT"])
     if plan.get("musicGrid"): music = norm(arrange(plan, n), .9)
