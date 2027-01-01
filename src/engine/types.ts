@@ -30,7 +30,7 @@ export type Scene = {
   camera?: Camera;
   cameras?: Camera[];           // several shots, cut evenly across the scene
   speed?: number;               // animation speed (0.35 = slow motion)
-  card?: {title: string; subtitle?: string; color?: string};  // 2D title card instead of a 3D shot
+  card?: {title: string; subtitle?: string; color?: string; footer?: string};  // footer fades in last (e.g. "1 / 7" teaser)  // 2D title card instead of a 3D shot
   groups?: Group[];
   props?: Prop[];
   particles?: string;

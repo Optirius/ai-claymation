@@ -42,11 +42,12 @@ export const Captions: React.FC<{lines: [string, string?]; local: number; dur: n
 };
 
 /** Full-screen end/title card: big title + optional subtitle on a dark colour. */
-export const TitleCard: React.FC<{card: {title: string; subtitle?: string; color?: string}; local: number; dur: number}> = ({card, local}) => {
+export const TitleCard: React.FC<{card: {title: string; subtitle?: string; color?: string; footer?: string}; local: number; dur: number}> = ({card, local}) => {
   const bg = card.color ?? '#0b2a1c';
   const a = interpolate(local, [0, 12], [0, 1], {extrapolateRight: 'clamp'});
   const sc = interpolate(local, [0, 90], [1.08, 1], {extrapolateRight: 'clamp'});
   const sub = interpolate(local, [14, 26], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
+  const foot = interpolate(local, [40, 54], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
   return (
     <AbsoluteFill style={{background: `radial-gradient(ellipse at 50% 45%, ${bg} 0%, #020805 100%)`, justifyContent: 'center', alignItems: 'center'}}>
       <div style={{width: '86%', textAlign: 'center', opacity: a, transform: `scale(${sc})`}}>
@@ -56,6 +57,8 @@ export const TitleCard: React.FC<{card: {title: string; subtitle?: string; color
         ))}
         {card.subtitle && <div style={{whiteSpace: 'pre-line', lineHeight: 1.35, marginTop: 40, fontFamily: fontFor(card.subtitle), fontWeight: 600, fontSize: 46, color: '#d8e6dc', opacity: sub}}>{card.subtitle}</div>}
       </div>
+      {card.footer && <div style={{position: 'absolute', bottom: 260, width: '86%', textAlign: 'center', whiteSpace: 'pre-line', opacity: foot,
+        transform: `translateY(${(1 - foot) * 20}px)`, fontFamily: fontFor(card.footer), fontSize: 50, letterSpacing: 2, color: '#e8c15a', lineHeight: 1.3}}>{card.footer}</div>}
     </AbsoluteFill>
   );
 };

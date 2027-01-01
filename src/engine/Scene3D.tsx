@@ -1,7 +1,8 @@
 import React from 'react';
 import {useThree} from '@react-three/fiber';
 import {random} from 'remotion';
-import {Part} from './clay';
+import * as THREE from 'three';
+import {Part, clayTexture} from './clay';
 import {Figure} from './Figure';
 import {resolveStyle, shotAt} from './types';
 import type {Group, Prop, Scene, V3, VideoScript} from './types';
@@ -96,19 +97,34 @@ const Cannon: React.FC<{at: [number, number]; facing?: number; t: number}> = ({a
     </group>
   );
 };
+/** Cloth flag: a subdivided plane displaced by travelling waves each frame, with the design painted on a canvas texture.
+ *  2 colours = field + disc (Bangladesh proportions 10:6, disc r = L/5 centred at 9/20 L), 3 = vertical tricolour. */
 const Flag: React.FC<{at: [number, number]; s?: number; colors: string[]; t: number; facing?: number}> = ({at, s = 1, colors, t, facing = 0}) => {
-  const N = 10, L = 2.6, H = 1.6, seg = L / N;
-  const wave = (i: number) => Math.sin(t * 3.2 - i * 0.7) * 0.14 * (i / N);
-  const disc = colors.length === 2;
+  const L = 2.6, H = 1.56, SX = 48, SY = 28;
+  const geom = React.useMemo(() => {const g = new THREE.PlaneGeometry(L, H, SX, SY); g.translate(L / 2, 0, 0); return g;}, []);
+  const base = React.useMemo(() => Float32Array.from(geom.attributes.position.array as Float32Array), [geom]);
+  const material = React.useMemo(() => {
+    const cv = document.createElement('canvas'); cv.width = 1000; cv.height = 600; const g2 = cv.getContext('2d')!;
+    if (colors.length === 2) {g2.fillStyle = colors[0]; g2.fillRect(0, 0, 1000, 600); g2.fillStyle = colors[1];
+      g2.beginPath(); g2.arc(450, 300, 200, 0, Math.PI * 2); g2.fill();}
+    else colors.forEach((col, i) => {g2.fillStyle = col; g2.fillRect((i * 1000) / colors.length, 0, 1000 / colors.length + 1, 600);});
+    const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+    return new THREE.MeshStandardMaterial({map: tex, side: THREE.DoubleSide, roughness: 0.85, bumpMap: clayTexture(), bumpScale: 0.4});
+  }, [colors.join()]);
+  const pos = geom.attributes.position as THREE.BufferAttribute;
+  for (let i = 0; i < pos.count; i++) {
+    const x = base[i * 3], y = base[i * 3 + 1], u = x / L;
+    const amp = 0.05 + 0.2 * Math.pow(u, 1.1);
+    const z = amp * Math.sin(x * 2.6 - t * 4.2) + 0.05 * u * Math.sin(x * 5.3 + y * 1.8 - t * 6.1);
+    pos.setXYZ(i, x - 0.04 * u * (1 + Math.sin(t * 4.2 - x * 2.6)), y - 0.06 * u * u, z);
+  }
+  pos.needsUpdate = true; geom.computeVertexNormals();
   return (
     <group position={[at[0], 0, at[1]]} scale={s} rotation={[0, (facing * Math.PI) / 180, 0]}>
-      <Part g="cyl" c="#6b4526" p={[0, 2.6, 0]} s={[0.05, 5.2, 0.05]} />
-      <Part g="sphere" c="#d4a62a" p={[0, 5.25, 0]} s={0.09} />
-      {Array.from({length: N}).map((_, i) => {
-        const col = disc ? colors[0] : colors[Math.min(2, Math.floor((i / N) * 3))];
-        return <Part key={i} g="box" c={col} p={[0.05 + seg * (i + 0.5), 4.3, wave(i + 0.5)]} s={[seg * 1.18, H, 0.05]} r={[0, -Math.cos(t * 3.2 - i * 0.7) * 0.05 * (i / N), 0]} />;
-      })}
-      {disc && <Part g="cyl" c={colors[1]} p={[0.05 + L * 0.45, 4.3, wave(N * 0.45)]} s={[H * 0.3, 0.075, H * 0.3]} r={[Math.PI / 2, 0, 0]} />}
+      <Part g="cyl" c="#5a3c22" p={[0, 2.65, 0]} s={[0.045, 5.3, 0.045]} />
+      <Part g="sphere" c="#d4a62a" p={[0, 5.35, 0]} s={0.085} />
+      <Part g="cyl" c="#3a2a1a" p={[0, 0.2, 0]} s={[0.12, 0.4, 0.12]} />
+      <mesh geometry={geom} material={material} position={[0.04, 4.45, 0]} castShadow receiveShadow />
     </group>
   );
 };
