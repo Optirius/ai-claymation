@@ -59,6 +59,7 @@ export function soundPlan(v, time) {
       const ph = random(`burst${j}`), out = []; for (let k = ph > 0.75 ? 1 : Math.ceil(ph) || 1; ; k++) {const t = t0 + (k - ph) / 0.75 / spd; if (t > t1 - 0.2) break; out.push({t, p});} return out;
     }).sort((a, c) => a.t - c.t).forEach(({t, p}) => {if (t - lastBoom > 60 / v.bpm * 1.4) {lastBoom = t; cue('explosion', t, {gain: 0.5, far: p.at[1] < -5 ? 0.7 : 0.4, pan: panOf(p.at[0])}); if (p.type === 'splash') cue('splash', t, {gain: 0.8, pan: panOf(p.at[0])});}});
     if (sc.set === 'river') for (const x of act(['crawl'])) for (let k = 0; k < end - b; k++) if (inside(x, time(b + k))) cue('splash', time(b + k), {gain: 0.28});   // swimming strokes
+    if (props.some((p) => p.type === 'rowboat' && p.move)) for (let k = 0; k < end - b; k += 2) cue('splash', time(b + k), {gain: 0.3, pan: k % 4 ? 0.3 : -0.3});   // oars
     const jets = props.filter((p) => p.type === 'jet' && p.move);
     if (jets.length) for (let k = 0; k < end - b - 1; k += 3) cue('jet', time(b + k), {dur: (60 / v.bpm) * 3, gain: k ? 0.8 : 1, pan: k % 2 ? 0.3 : -0.3});
     if (sc.set === 'engine' && sc.mood !== 'fire') cue('motor', t0, {dur: len, gain: 0.8, far: 0.1});
@@ -86,7 +87,7 @@ export function soundPlan(v, time) {
     if (has('flag')) {cue('flap', t0, {dur: len}); cue('crowd_cheer', t0 + 0.15, {dur: Math.min(len, 3.2), gain: 1});}
     if (sc.particles === 'rain') cue('rain', t0, {dur: len});
     if (sc.particles === 'confetti') {cue('camera', time(b + 1)); cue('crowd_cheer', t0, {dur: Math.min(3, len), gain: 0.7});}
-    if (sc.set === 'snow' || sc.mood === 'cold' || sc.mood === 'mist' || sc.mood === 'memorial') cue('wind', t0, {dur: len});
+    if (sc.set === 'snow' || sc.mood === 'cold' || sc.mood === 'mist' || sc.mood === 'memorial' || sc.set === 'mountain') cue('wind', t0, {dur: len});
     const calm = !has('burst') && !has('splash') && !boats.length && !jets.length && !mortars.length && !has('mine') && !has('grenade') && !has('bunker') && !act(['aim', 'kneel_aim', 'fight']).length && ['village', 'field', 'paddy', 'jungle', 'lake', 'tea', 'river'].includes(sc.set);
     if (calm && (mode === 'quiet' || mode === 'muffled')) cue(sc.mood === 'night' || sc.mood === 'predawn' ? 'crickets' : 'birds', t0, {dur: Math.min(len, 2.5)});
   });

@@ -24,8 +24,8 @@ const MOODS: Record<string, Mood> = {
   memorial: {sky: '#0c1a12', fog: '#0c1a12', near: 9, far: 34, hs: '#a8c8b0', hg: '#1a2a1e', hemi: 1.1, sun: 4.5, sc: '#ffc46a', dir: [-4, 7, -10]},
   dawn:     {sky: '#f4b36c', fog: '#f1c28a', near: 14, far: 90, hs: '#ffe2b8', hg: '#4f4430', hemi: 1.3, sun: 3.4, sc: '#ffc070', dir: [-12, 6, -12]},
 };
-const SET_DEFAULT: Record<string, string> = {palace: 'interior', field: 'day', snow: 'cold', city: 'warm', desert: 'warm', village: 'day', jungle: 'day', room: 'interior', paddy: 'day', lake: 'day', tea: 'day', river: 'day', engine: 'interior'};
-const GROUND: Record<string, string> = {palace: '#cfae7c', field: '#86b04f', snow: '#edf2f7', city: '#b09a7c', desert: '#e2c289', village: '#8fae5a', jungle: '#557f34', room: '#8a5a3a', paddy: '#6f8a3e', lake: '#64813a', tea: '#5d7a38', river: '#6d7c40', engine: '#3c4043'};
+const SET_DEFAULT: Record<string, string> = {palace: 'interior', field: 'day', snow: 'cold', city: 'warm', desert: 'warm', village: 'day', jungle: 'day', room: 'interior', paddy: 'day', lake: 'day', tea: 'day', river: 'day', engine: 'interior', mountain: 'day'};
+const GROUND: Record<string, string> = {palace: '#cfae7c', field: '#86b04f', snow: '#edf2f7', city: '#b09a7c', desert: '#e2c289', village: '#8fae5a', jungle: '#557f34', room: '#8a5a3a', paddy: '#6f8a3e', lake: '#64813a', tea: '#5d7a38', river: '#6d7c40', engine: '#3c4043', mountain: '#8f8574'};
 
 const ease = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
 const lerp3 = (a: V3, b: V3, p: number): V3 => [a[0] + (b[0] - a[0]) * p, a[1] + (b[1] - a[1]) * p, a[2] + (b[2] - a[2]) * p];
@@ -345,6 +345,29 @@ const PropView: React.FC<{p: Prop; t: number; flag: string[]; i: number; prog: n
     case 'mine': return <Mortar at={at} s={s} t={t - (p.delay ?? 0)} />;
     case 'grenade': return <Grenade p={p} t={t} />;
     case 'bunker': return <Bunker p={p} t={t} i={i} />;
+    case 'rowboat': {   // wooden country boat (nouka): crescent hull, plank deck; passengers stand or crouch on it with y 0.42
+      const bx = at[0] + (p.move?.[0] ?? 0) * prog, bz = at[1] + (p.move?.[1] ?? 0) * prog;
+      return <group position={[bx, 0, bz]} rotation={[0, ((p.facing ?? 0) * Math.PI) / 180, 0]} scale={s}>
+        {Array.from({length: 13}).map((_, j) => {const u = (j - 6) / 6, w = 0.95 * Math.sqrt(Math.max(0.04, 1 - u * u * 0.97)); return <Part key={j} g="box" c={j % 2 ? '#4a3322' : '#553b27'} p={[0, 0.2 + 0.75 * u * u * Math.abs(u), u * 3.1]} s={[w * 1.25, 0.42, 0.62]} r={[-u * Math.abs(u) * 0.5, 0, 0]} />;})}
+        <Part g="box" c="#8a6a45" p={[0, 0.4, 0]} s={[0.98, 0.06, 3.3]} />
+        {p.move && [-1, 1].flatMap((sd) => [0, 1, 2].map((j) => <Part key={`${sd}${j}`} g="sphere" c="#e6efe9" o={Math.round((0.5 - j * 0.12) * 20) / 20} p={[sd * (0.55 + j * 0.2), 0.3, 1.5 - j * 1.5 + 0.1 * Math.sin(t * 6 + j)]} s={[0.07, 0.04, 0.8]} r={[0, sd * 0.18, 0]} shadow={false} />))}
+      </group>;}
+    case 'checkpoint': return <group position={[at[0], 0, at[1]]} rotation={[0, ((p.facing ?? 0) * Math.PI) / 180, 0]} scale={s}>
+      <Part g="box" c="#7d7a68" p={[-2.6, 1.2, 0]} s={[1.7, 2.4, 1.7]} /><Part g="box" c="#4b4a40" p={[-2.6, 2.5, 0]} s={[2.1, 0.2, 2.1]} /><Part g="box" c="#ffdf9a" e="#d89a3a" p={[-2.6, 1.5, 0.87]} s={[0.7, 0.6, 0.05]} shadow={false} />
+      <Part g="box" c="#4a4f52" p={[-1.5, 0.6, 0.4]} s={[0.22, 1.2, 0.22]} />{Array.from({length: 8}).map((_, j) => <Part key={j} g="cyl" c={j % 2 ? '#e9e4d6' : '#b3252a'} p={[-1.2 + j * 0.55, 1.05, 0.4]} s={[0.06, 0.55, 0.06]} r={[0, 0, Math.PI / 2]} />)}
+      {Array.from({length: 9}).flatMap((_, j) => [-1, 1].map((sd) => <React.Fragment key={`${j}${sd}`}><Part g="cyl" c="#4a3a2a" p={[sd * (3.9 + j * 1.5), 0.7, 0.3]} s={[0.05, 1.4, 0.05]} />{[0.4, 0.8, 1.2].map((y) => <Part key={y} g="cyl" c="#70757a" p={[sd * (4.6 + j * 1.5), y, 0.3]} s={[0.014, 1.5, 0.014]} r={[0, 0, Math.PI / 2]} shadow={false} />)}</React.Fragment>))}</group>;
+    case 'searchlight': {const a = ((p.facing ?? 0) * Math.PI) / 180 + Math.sin(t * 0.9 + i * 2) * 0.55;   // tower lamp sweeping the ground in front of it
+      return <group position={[at[0], 0, at[1]]} scale={s}>{[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([x, z]) => <Part key={`${x}${z}`} g="cyl" c="#3e362b" p={[x * 0.6, 2, z * 0.6]} s={[0.07, 4, 0.07]} />)}<Part g="box" c="#4a4234" p={[0, 4.05, 0]} s={[1.7, 0.14, 1.7]} /><Part g="box" c="#5a5242" p={[0, 5.9, 0]} s={[1.9, 0.14, 1.9]} />
+        <group position={[0, 4.7, 0]} rotation={[0, a, 0]}><group rotation={[0.33, 0, 0]}><Part g="cyl" c="#2f3336" p={[0, 0, 0.55]} s={[0.34, 0.5, 0.34]} r={[Math.PI / 2, 0, 0]} /><Part g="sphere" c="#fff6d8" e="#ffe9a8" p={[0, 0, 0.82]} s={[0.3, 0.3, 0.1]} shadow={false} />
+          {[0, 1, 2].map((j) => <mesh key={j} position={[0, 0, 7.8]} rotation={[-Math.PI / 2, 0, 0]}><coneGeometry args={[2.1 - j * 0.55, 14, 28, 1, true]} /><meshBasicMaterial color="#fff0c0" transparent opacity={0.07} depthWrite={false} side={THREE.DoubleSide} /></mesh>)}
+          <spotLight color="#fff0c8" intensity={260} distance={26} angle={0.17} penumbra={0.5} position={[0, 0, 0.9]}><object3D attach="target" position={[0, 0, 12]} /></spotLight></group></group></group>;}
+    case 'house': return <group position={[at[0], 0, at[1]]} rotation={[0, ((p.facing ?? 0) * Math.PI) / 180, 0]} scale={s}>   {/* two-storey brick town house with a flat roof to stand on (y 4.6) */}
+      <Part g="box" c={i % 2 ? '#c2a37c' : '#b88f74'} p={[0, 2.3, 0]} s={[5, 4.6, 4]} /><Part g="box" c="#8f7156" p={[0, 2.35, 2.02]} s={[5.1, 0.16, 0.12]} /><Part g="box" c="#9c7c60" p={[0, 4.85, 1.95]} s={[5.1, 0.6, 0.2]} />{[-1, 1].map((sd) => <Part key={sd} g="box" c="#9c7c60" p={[sd * 2.45, 4.85, 0]} s={[0.2, 0.6, 4]} />)}
+      {[-1.6, 0, 1.6].flatMap((x) => [1.15, 3.4].map((y) => (y < 2 && x === 0) ? <Part key={`${x}${y}`} g="box" c="#3f2c1f" p={[0, 0.95, 2.02]} s={[0.95, 1.9, 0.08]} /> : <React.Fragment key={`${x}${y}`}><Part g="box" c="#22282c" p={[x, y, 2.02]} s={[0.8, 1.05, 0.06]} />{[-1, 1].map((sd) => <Part key={sd} g="box" c="#4a6a58" p={[x + sd * 0.55, y, 2.08]} s={[0.3, 1.05, 0.06]} />)}</React.Fragment>))}</group>;
+    case 'mosque': return <group position={[at[0], 0, at[1]]} rotation={[0, ((p.facing ?? 0) * Math.PI) / 180, 0]} scale={s}>   {/* Sultanate-period stone mosque: five arched doors, rows of low domes, corner towers */}
+      <Part g="box" c="#7b7468" p={[0, 1.9, 0]} s={[11, 3.8, 6]} /><Part g="box" c="#8a8275" p={[0, 3.85, 0]} s={[11.3, 0.24, 6.3]} />
+      {[-4, -2, 0, 2, 4].map((x) => <React.Fragment key={x}><Part g="box" c="#2c2823" p={[x, 1.1, 3.02]} s={[1.05, 2.2, 0.08]} /><Part g="cyl" c="#2c2823" p={[x, 2.2, 3.02]} s={[0.525, 0.08, 0.6]} r={[Math.PI / 2, 0, 0]} /><Part g="box" c="#958c7d" p={[x + 1, 1.8, 3.05]} s={[0.2, 3.3, 0.1]} />{[-1.8, 0, 1.8].map((z) => <Part key={z} g="sphere" c="#8f8778" p={[x, 3.9, z]} s={[0.88, 0.85, 0.82]} />)}</React.Fragment>)}
+      {[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([x, z]) => <React.Fragment key={`${x}${z}`}><Part g="cyl" c="#857c6e" p={[x * 5.5, 2.1, z * 3]} s={[0.5, 4.2, 0.5]} /><Part g="sphere" c="#8f8778" p={[x * 5.5, 4.2, z * 3]} s={[0.55, 0.4, 0.55]} /></React.Fragment>)}</group>;
     case 'trench': return <group position={[at[0], 0, at[1]]} rotation={[0, ((p.facing ?? 0) * Math.PI) / 180, 0]} scale={s}>
       <Part g="cyl" c="#2c2118" p={[0, 0.03, 0]} s={[1.25, 0.05, 0.85]} shadow={false} />
       {Array.from({length: 15}).map((_, j) => {const a = (j / 15) * Math.PI * 2, q = random(`tr${i}${j}`), back = Math.sin(a) < -0.5 ? 0.6 : 1;   // spoil heaped round the pit, lower at the back (-z)
@@ -536,6 +559,14 @@ const SetView: React.FC<{set: string; burning: boolean; flag: string[]; t: numbe
         {scatter('phut', 7, (x, z) => Math.abs(x) < 10 || z > -14).map(([x, z, s2], i) => <Hut key={`h${i}`} at={[x, z]} s={s2} facing={x > 0 ? -50 : 50} />)}
         {scatter('hay', 8, (x, z) => Math.abs(x) < 5).map(([x, z, s2], i) => <group key={`hy${i}`} position={[x, 0, z]} scale={s2 * 0.9}>
           <Part g="cone" c="#c9a85a" p={[0, 1.1, 0]} s={[0.9, 2.2, 0.9]} /><Part g="cyl" c="#6b4a2e" p={[0, 2.3, 0]} s={[0.04, 0.5, 0.04]} /></group>)}
+      </>;
+    case 'mountain':   // high bare valley: dirt road cut along it (|x| < 2), boulders, scree, snow-capped peaks all round
+      return <>
+        <Part g="box" c="#a3937b" p={[0, 0.02, -20]} s={[4, 0.04, 90]} shadow={false} />{[-0.75, 0.75].map((x) => <Part key={x} g="box" c="#8d7d67" p={[x, 0.045, -20]} s={[0.4, 0.02, 90]} shadow={false} />)}
+        {Array.from({length: 60}).map((_, i) => {const sd = i % 2 ? 1 : -1, q = random(`mr${i}`); return <Part key={`r${i}`} g="sphere" c={['#7a7266', '#8a8174', '#6c655b'][i % 3]} p={[sd * (2.5 + random(`mx${i}`) * (i < 24 ? 1 : 16)), 0.1, 12 - random(`mz${i}`) * 55]} s={[0.25 + q * 0.7, 0.2 + q * 0.5, 0.3 + q * 0.6]} r={[0, q * 3, 0]} />;})}
+        {Array.from({length: 22}).map((_, i) => {const a = (i / 22) * Math.PI * 2, h = 17 + random(`mh${i}`) * 17, d = 40 + random(`md${i}`) * 14, x = Math.sin(a) * d, z = -8 - Math.cos(a) * d, w = 11 + random(`mw${i}`) * 5;
+          return <group key={`p${i}`} position={[x, 0, z]} rotation={[0, i * 1.3, 0]}><Part g="roof" c={['#6f6a66', '#7c7368', '#655f5c'][i % 3]} p={[0, h / 2 - 1, 0]} s={[w, h, w]} shadow={false} /><Part g="roof" c="#eef3f6" p={[0, h * 0.82 - 1, 0]} s={[w * 0.38, h * 0.37, w * 0.38]} shadow={false} /></group>;})}
+        {Array.from({length: 12}).map((_, i) => <Part key={`s${i}`} g="sphere" c={i % 2 ? '#857a69' : '#7a7061'} p={[(i % 2 ? 1 : -1) * (13 + random(`sl${i}`) * 6), -1.5, 10 - i * 6]} s={[7, 5 + random(`sh${i}`) * 4, 7]} shadow={false} />)}
       </>;
     case 'river':   // wide tidal river in flat delta country: muddy near bank for z > 7, open water behind it, palms and a shipyard on the far side
       return <>

@@ -145,7 +145,7 @@ function validate(v, loc) {
     oneOf(w, ch.hat, catalog.hats, 'hat'); oneOf(w, ch.build, catalog.builds, 'build'); oneOf(w, ch.hairStyle, catalog.hairStyles, 'hairStyle'); oneOf(w, ch.weapon, catalog.weapons, 'weapon');
     for (const k of Object.keys(ch)) if (k !== 'preset' && !(k in catalog.styleDefaults)) err(w, `unknown field "${k}" (allowed: preset, ${Object.keys(catalog.styleDefaults).join(', ')})`);
     for (const k of ['coat', 'front', 'pants', 'boots', 'skin', 'hair', 'hatColor']) if (ch[k] !== undefined && !isColor(ch[k])) err(`${w}.${k}`, 'must be "#rrggbb"');
-    for (const k of ['plume', 'cape', 'gloves']) if (ch[k] != null && !isColor(ch[k])) err(`${w}.${k}`, 'must be "#rrggbb" or null');
+    for (const k of ['plume', 'cape', 'gloves', 'lungi']) if (ch[k] != null && !isColor(ch[k])) err(`${w}.${k}`, 'must be "#rrggbb" or null');
     kinds.add(name);
   }
 

@@ -2,7 +2,7 @@ import catalog from './catalog.json';
 
 export type V3 = [number, number, number];
 export type Action = string;   // see catalog.actions
-export type Style = typeof catalog.styleDefaults & {plume: string | null; cape: string | null; gloves: string | null};
+export type Style = typeof catalog.styleDefaults & {plume: string | null; cape: string | null; gloves: string | null; lungi: string | null};
 
 export type Group = {
   kind: string;                 // preset name (catalog.presets) or a key of script.characters

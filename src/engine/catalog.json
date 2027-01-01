@@ -12,7 +12,8 @@
     "lake",
     "tea",
     "river",
-    "engine"
+    "engine",
+    "mountain"
   ],
   "moods": [
     "interior",
@@ -97,7 +98,12 @@
     "trench",
     "ring",
     "rails",
-    "pot"
+    "pot",
+    "rowboat",
+    "checkpoint",
+    "searchlight",
+    "house",
+    "mosque"
   ],
   "hats": [
     "none",
@@ -117,7 +123,8 @@
     "nemes",
     "beret",
     "flower",
-    "sailor"
+    "sailor",
+    "headcloth"
   ],
   "hairStyles": [
     "short",
@@ -136,7 +143,8 @@
     "staff",
     "rifle",
     "lmg",
-    "slr"
+    "slr",
+    "smg"
   ],
   "styleDefaults": {
     "build": "human",
@@ -160,7 +168,9 @@
     "cape": null,
     "scale": 1,
     "face": "round",
-    "gloves": null
+    "gloves": null,
+    "lungi": null,
+    "vest": false
   },
   "presets": {
     "napoleon": {

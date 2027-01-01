@@ -83,6 +83,11 @@ export const Weapon: React.FC<{w: string; c: (x: string) => string; t: number}> 
         <Part g="box" c={steel} p={[0, -0.04, 0.06]} s={[0.03, 0.04, 0.02]} />
       </>;
     }
+    case 'smg': return <>   {/* Sten pattern: tube body, perforated jacket, magazine out to the left, skeleton stock. Trigger at y 0, muzzle at -y. */}
+      <Part g="cyl" c={c('#2b2f33')} p={[0, -0.2, 0.02]} s={[0.032, 0.62, 0.032]} /><Part g="cyl" c={c('#1d2023')} p={[0, -0.56, 0.02]} s={[0.018, 0.2, 0.018]} />
+      <Part g="box" c={c('#22262a')} p={[0.17, -0.26, 0.02]} s={[0.3, 0.075, 0.035]} /><Part g="box" c={c('#2b2f33')} p={[0, 0, -0.06]} s={[0.035, 0.05, 0.13]} />
+      <Part g="cyl" c={c('#2b2f33')} p={[0, 0.27, -0.01]} s={[0.014, 0.36, 0.014]} /><Part g="box" c={c('#2b2f33')} p={[0, 0.45, -0.03]} s={[0.03, 0.025, 0.15]} />
+    </>;
     case 'slr': {  // 7.62 self-loading rifle (FN FAL pattern): wooden stock/handguard, black receiver, carry handle, box magazine, flash hider.
       const wood = c('#6e4424'), blk = c('#222427');
       return <>
@@ -186,6 +191,10 @@ export const Hat: React.FC<{s: Style; c: (x: string) => string; R: number; sil: 
     case 'cap': return <group position={[0, R * 0.55, 0]}>
       <Part g="sphere" c={hc} s={[0.47, 0.25, 0.48]} />
       <Part g="box" c={hc} p={[0, -0.05, 0.42]} s={[0.4, 0.04, 0.24]} r={[0.2, 0, 0]} />
+    </group>;
+    case 'headcloth': return <group position={[0, R * 0.42, -0.02]} rotation={[-0.12, 0, 0]}>   {/* cotton cloth tied round the head, knot at the back */}
+      <Part g="cyl" c={hc} p={[0, 0, 0]} s={[0.475, 0.15, 0.49]} /><Part g="cyl" c={sil ? hc : '#f1e6d4'} p={[0, 0.03, 0]} s={[0.48, 0.025, 0.495]} />
+      <Part g="sphere" c={hc} p={[0, 0, -0.5]} s={[0.1, 0.09, 0.08]} /><Part g="box" c={hc} p={[0.07, -0.18, -0.52]} s={[0.1, 0.32, 0.04]} r={[0.15, 0, 0.2]} />
     </group>;
     case 'sailor': return <group position={[0, R * 0.62, -0.03]} rotation={[-0.1, 0, 0.05]}>
       <Part g="cyl" c={sil ? hc : '#1d2433'} p={[0, 0, 0]} s={[0.43, 0.11, 0.45]} />
