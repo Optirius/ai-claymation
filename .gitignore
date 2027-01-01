@@ -12,5 +12,10 @@ Sample/
 *.mov
 *.webm
 
+# music: audio belongs to its owners, only tracks.json + README are shared
+music/*
+!music/tracks.json
+!music/README.md
+
 # secrets
 .env

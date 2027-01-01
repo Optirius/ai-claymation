@@ -35,6 +35,7 @@ export type Scene = {
   props?: Prop[];
   particles?: string;
   energy?: 0 | 1 | 2;
+  music?: string; stop?: boolean | number; sfx?: unknown[]; autoSfx?: boolean;   // sound: read by scripts/sound.mjs, not by the engine
   shake?: number;
 };
 
@@ -45,7 +46,7 @@ export type VideoScript = {
   bpm: number;
   beatTimes?: number[];         // real beat times (s) from tools/analyze_beats.py; cuts follow these instead of a fixed tempo
   stopMotion?: boolean;         // step animation on twos + tiny wobble (off by default: smoother)
-  sfx?: boolean;                // whoosh/impact on cuts (default true)
+  sfx?: boolean;                // false = music only (default true); mixed by scripts/sound.mjs + tools/soundtrack.py
   flagColors?: string[];        // 3 = vertical tricolour, 2 = field + disc (e.g. Bangladesh, Japan)
   characters?: Record<string, Partial<Style> & {preset?: string}>;
   scenes: Scene[];

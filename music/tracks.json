@@ -1,0 +1,11 @@
+{
+  "versatile-hardstyle": {
+    "title": "L.P. Rhythm - Versatile (Hardstyle Remix, slowed)",
+    "file": "versatile-hardstyle.mp3",
+    "listen": "https://www.youtube.com/watch?v=hZL60RHsV0E",
+    "grid": {"bpm": 98.25, "first": 0.59},
+    "drop": 63,
+    "quiet": 127,
+    "about": "136 s, 98.25 BPM. Beats 0-62 quiet build, 63 drop, 63-126 full energy, 127-155 quiet melody, 159 second drop to the end (about beat 222)."
+  }
+}

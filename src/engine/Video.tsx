@@ -1,5 +1,5 @@
 import React from 'react';
-import {AbsoluteFill, Audio, Sequence, staticFile, useCurrentFrame, useVideoConfig, random} from 'remotion';
+import {AbsoluteFill, Audio, staticFile, useCurrentFrame, useVideoConfig, random} from 'remotion';
 import {ThreeCanvas} from '@remotion/three';
 import {Scene3D} from './Scene3D';
 import {Captions, TitleCard} from './Captions';
@@ -49,12 +49,6 @@ export const ClayHistory: React.FC<{script: VideoScript}> = ({script}) => {
     <AbsoluteFill style={{background: '#000'}}>
       {script.music && <Audio src={staticFile(script.music)} trimBefore={Math.round((script.musicOffset ?? 0) * fps)}
         volume={(f) => Math.min(1, (durationInFrames - f) / 30)} />}
-      {script.sfx !== false && tl.map((s, i) => i === 0 ? null : (
-        <Sequence key={i} from={Math.max(0, s.start - 6)} durationInFrames={45}>
-          {(s.energy ?? 1) > 0 && <Audio src={staticFile('sfx/whoosh.wav')} volume={0.4} />}
-          {s.energy === 2 && (tl[i - 1].energy ?? 1) !== 2 && <Sequence from={6}><Audio src={staticFile('sfx/impact.wav')} volume={0.55} /></Sequence>}
-        </Sequence>
-      ))}
       {sc.card ? <TitleCard card={sc.card} local={local} dur={dur} /> : (
         <AbsoluteFill style={{transform: `translate(${shx + tx}px, ${shy}px) rotate(${rot + dutch}deg) scale(${1.04 + punch + zoom})`,
           filter: `${grade}${blur ? ` blur(${blur.toFixed(1)}px)` : ''}`}}>

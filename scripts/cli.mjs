@@ -1,10 +1,11 @@
 #!/usr/bin/env node
-// Clay video CLI: node scripts/cli.mjs <new|validate|preview|render|publish|list|clean> [slug] [options]
+// Clay video CLI: node scripts/cli.mjs <new|validate|sound|preview|render|publish|list|clean> [slug] [options]
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
+import {soundPlan, SFX, MUSIC_MODES} from './sound.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DRAFTS = path.join(ROOT, 'drafts');
@@ -91,8 +92,22 @@ function locate(s) {
   }
   die(`No draft "${s}" (looked for drafts/${s}/video.json and examples/${s}/video.json)`);
 }
+/** "track": "<name>" -> file, beat grid and arrangement from music/tracks.json: drop on the first hype scene, quiet part on the first calm scene after it */
+function useTrack(v, loc) {
+  if (!v.track) return v;
+  const lib = JSON.parse(fs.readFileSync(path.join(ROOT, 'music/tracks.json'), 'utf8')), t = lib[v.track];
+  if (!t) die(`track "${v.track}" is not in music/tracks.json (known: ${Object.keys(lib).join(', ')})`);
+  const file = path.join(ROOT, 'music', t.file);
+  if (!fs.existsSync(file)) die(`track "${v.track}": audio file missing. Save ${t.title} as music/${t.file} (audio is not in the repo; see music/README.md), or remove "track" to use generated music.`);
+  let beat = 0, hype = null, calm = null;
+  for (const s of v.scenes ?? []) {if (s.energy === 2 && hype === null) hype = beat; if (s.energy === 0 && hype !== null && calm === null) calm = beat; beat += s.beats || 0;}
+  const edit = [{beat: 0, from: t.drop === undefined || hype === null ? 0 : Math.max(0, t.drop - hype)}];
+  if (hype > t.drop) edit.push({beat: hype, from: t.drop});              // opening longer than the track's build-up: jump to the drop
+  if (calm !== null && t.quiet !== undefined) edit.push({beat: calm, from: t.quiet});
+  return {...v, music: path.relative(loc.dir, file), musicGrid: t.grid, bpm: v.bpm ?? t.grid.bpm, musicEdit: v.musicEdit ?? edit};
+}
 function load(loc) {
-  try {return JSON.parse(fs.readFileSync(loc.file, 'utf8'));}
+  try {return useTrack(JSON.parse(fs.readFileSync(loc.file, 'utf8')), loc);}
   catch (e) {die(`${path.relative(ROOT, loc.file)} is not valid JSON: ${e.message}`);}
 }
 
@@ -111,11 +126,15 @@ function validate(v, loc) {
   if (v.beatsFile) {
     const bf = path.join(loc.dir, v.beatsFile);
     if (!fs.existsSync(bf)) err('beatsFile', `not found: ${v.beatsFile}`);
-    else {const a = JSON.parse(fs.readFileSync(bf, 'utf8')); v.beatTimes = a.beats; v.bpm = v.bpm ?? a.bpm;
-      const end = a.duration, beats = (v.scenes ?? []).reduce((x, s) => x + (s.beats || 0), 0);
+    else {const a = JSON.parse(fs.readFileSync(bf, 'utf8')); const sp = v.musicSpeed ?? 1; v.beatTimes = a.beats.map((b) => b / sp); v.bpm = v.bpm ?? a.bpm * sp; a.beats = v.beatTimes;
+      const end = v.music ? a.duration / sp : Infinity, beats = (v.scenes ?? []).reduce((x, s) => x + (s.beats || 0), 0);
       const last = a.beats[a.beats.length - 1] + Math.max(0, beats - a.beats.length + 1) * 60 / v.bpm;
       if (beats > a.beats.length && last > end) err('scenes', `${beats} beats run past the end of the track (${end}s); the track has ~${a.beats.length} beats`);}
   }
+  if (v.musicSpeed !== undefined && !(v.musicSpeed >= 0.5 && v.musicSpeed <= 2)) err('musicSpeed', 'number 0.5-2 (1.15 = 15 % faster and higher)');
+  if (v.musicGrid && !(v.music && v.musicGrid.bpm > 0 && v.musicGrid.first >= 0)) err('musicGrid', 'needs "music" and {"bpm", "first"} as printed by tools/analyze_beats.py');
+  if (v.musicEdit) {const nb = (v.scenes ?? []).reduce((a, s) => a + (s.beats || 0), 0); if (!v.musicGrid) err('musicEdit', 'needs "musicGrid"');
+    if (!Array.isArray(v.musicEdit) || v.musicEdit.some((e) => !Number.isInteger(e.beat) || !Number.isInteger(e.from) || e.beat < 0 || e.beat >= nb || e.from < 0)) err('musicEdit', `must be [{"beat": 0-${nb - 1}, "from": track beat}], whole numbers`);}
   if (v.music && v.bpm === undefined) err('bpm', 'required when using your own music (or set beatsFile from: uv run tools/analyze_beats.py <track> --json <file>)');
   if (v.flagColors && (!Array.isArray(v.flagColors) || ![2, 3].includes(v.flagColors.length) || !v.flagColors.every(isColor))) err('flagColors', '3 colors (tricolour) or 2 (field + disc), "#rrggbb"');
 
@@ -135,6 +154,9 @@ function validate(v, loc) {
   (v.scenes ?? []).forEach((sc, i) => {
     const w = `scenes[${i}]`;
     if (typeof sc.beats !== 'number' || sc.beats <= 0) err(w, 'beats must be a positive number'); else beats += sc.beats;
+    oneOf(w, sc.music, MUSIC_MODES, 'music'); if (sc.sfx !== undefined && !Array.isArray(sc.sfx)) err(`${w}.sfx`, 'must be an array');
+    else (sc.sfx ?? []).forEach((c, j) => { const t = typeof c === 'string' ? c : c?.type; if (!SFX.includes(t)) err(`${w}.sfx[${j}]`, `"${t}" is not one of: ${SFX.join(', ')}`);
+      if (c?.beat !== undefined && (typeof c.beat !== 'number' || c.beat < 0 || c.beat >= sc.beats)) err(`${w}.sfx[${j}].beat`, `must be 0 to ${sc.beats} (beats into the scene)`); });
     if (sc.card) { if (typeof sc.card.title !== 'string') err(`${w}.card`, 'title (string) is required'); return; }
     if (!Array.isArray(sc.captions) || sc.captions.length < 1 || sc.captions.length > 2) err(`${w}.captions`, '1-2 strings: [white line, red line]');
     else sc.captions.forEach((c) => { if (typeof c !== 'string') err(`${w}.captions`, 'strings only'); else if (c.length > 42) warn(`${w}.captions`, `"${c}" is long (${c.length} chars); aim for ≤ 30`); });
@@ -188,35 +210,18 @@ function uv(args) {
   if (r.status !== 0) die(`uv run ${args.join(' ')} failed`);
 }
 
-/** Works out where the placeholder beat should drop, from the scene energies. */
-function beatPlan(v) {
-  let beat = 0; const drops = []; let prev = null; let start = null; const quiet = [];
-  v.scenes.forEach((sc, i) => {
-    const e = sc.energy ?? 1;
-    if (e === 2 && prev !== 2) drops.push(Math.floor(beat / 4));
-    if (e >= 1 && start === null) start = Math.floor(beat / 4);
-    if (e === 0 && start !== null) for (let b = Math.floor(beat / 4); b < Math.floor((beat + sc.beats) / 4); b++) quiet.push(b);
-    prev = e; if (i === v.scenes.length - 1) v._lastStart = beat; beat += sc.beats;
-  });
-  const bars = Math.ceil(beat / 4), last = v.scenes[v.scenes.length - 1];
-  const outro = (last.energy ?? 1) === 2 ? bars : Math.floor(v._lastStart / 4);
-  if (!drops.length) drops.push(Math.min(2, bars - 1));
-  return {bars, drops, outro, start: start ?? drops[0], quiet};
-}
-
+/** Mixes music + story sounds into drafts/<slug>/soundtrack.wav and hands the engine that one file. */
 function prepareMusic(v, loc, s) {
   const pubDir = path.join(ROOT, 'public/_drafts', s);
   fs.rmSync(pubDir, {recursive: true, force: true}); fs.mkdirSync(pubDir, {recursive: true});
-  let src;
-  if (v.music) src = path.join(loc.dir, v.music);
-  else {
-    src = path.join(loc.out, 'beat.wav');
-    const {bars, drops, outro, start, quiet} = beatPlan(v);
-    console.log(`♪ No music set: generating a placeholder beat (drops at bars ${drops.join(', ')})`);
-    uv(['tools/make_beat.py', src, '--bpm', String(v.bpm ?? 120), '--bars', String(bars), '--drops', drops.join(','), '--outro', String(outro), '--start', String(start), '--quiet', quiet.join(',')]);
-  }
-  fs.copyFileSync(src, path.join(pubDir, path.basename(src)));
-  return {...v, bpm: v.bpm ?? 120, music: `_drafts/${s}/${path.basename(src)}`};
+  v = {...v, bpm: v.bpm ?? 120};
+  const plan = soundPlan(v, beatClock(v)), out = path.join(loc.out, 'soundtrack.wav'), pf = path.join(loc.out, 'soundtrack.json');
+  if (v.sfx === false) plan.cues = [];
+  Object.assign(plan, {music: v.music ? path.join(loc.dir, v.music) : null, musicOffset: v.musicOffset, musicSpeed: v.musicSpeed, musicGain: v.musicGain, sfxGain: v.sfxGain, voiceGain: v.voiceGain, musicGrid: v.musicGrid, musicEdit: v.musicEdit});
+  fs.writeFileSync(pf, JSON.stringify(plan, null, 1));
+  uv(['tools/soundtrack.py', pf, out]);
+  fs.copyFileSync(out, path.join(pubDir, 'soundtrack.wav'));
+  return {...v, music: `_drafts/${s}/soundtrack.wav`, musicOffset: 0, sfx: false};   // effects are already in the mix
 }
 
 async function renderer() {
@@ -228,9 +233,14 @@ async function renderer() {
   return {serveUrl, chromiumOptions, ...r};
 }
 
-function sceneFrames(v) {
+/** beat number -> seconds (same rule as the engine's beatTime) */
+function beatClock(v) {
   const spb = 60 / v.bpm, bt = v.beatTimes;
-  const time = (b) => !bt?.length ? b * spb : b <= 0 ? 0 : b < bt.length ? bt[b] : bt[bt.length - 1] + (b - bt.length + 1) * spb;
+  const at = (k) => (k < bt.length ? bt[k] : bt[bt.length - 1] + (k - bt.length + 1) * spb);
+  return (b) => {if (!bt?.length) return b * spb; if (b <= 0) return 0; const i = Math.floor(b); return at(i) + (at(i + 1) - at(i)) * (b - i);};
+}
+function sceneFrames(v) {
+  const time = beatClock(v);
   let beat = 0;
   return v.scenes.map((sc) => {const start = Math.round(time(beat) * FPS); beat += sc.beats; return {start, end: Math.round(time(beat) * FPS)};});
 }
@@ -249,6 +259,18 @@ async function main() {
       break;
     }
     case 'validate': checked(locate(slug)); break;
+    case 'sound': {          // soundtrack only (seconds, not minutes); also laid over the last render when there is one
+      const loc = locate(slug); prepareMusic(checked(loc), loc, slug);
+      const wav = path.join(loc.out, 'soundtrack.wav'), mp4 = path.join(loc.out, `${slug}.mp4`), out = path.join(loc.out, `${slug}-sound.mp4`);
+      console.log(`✔ soundtrack: ${wav}`);
+      if (fs.existsSync(mp4)) {
+        const ff = fs.readdirSync(path.join(ROOT, 'node_modules/@remotion')).filter((d) => d.startsWith('compositor-')).flatMap((d) => ['ffmpeg.exe', 'ffmpeg'].map((x) => path.join(ROOT, 'node_modules/@remotion', d, x))).find((p) => fs.existsSync(p));
+        const r = spawnSync(ff, ['-v', 'error', '-y', '-i', mp4, '-i', wav, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '320k', '-shortest', out], {stdio: 'inherit', cwd: path.dirname(ff)});
+        if (r.status !== 0) die('ffmpeg could not combine the soundtrack with the last render');
+        console.log(`✔ last render with the new sound: ${out}`);
+      }
+      break;
+    }
     case 'preview': {
       const loc = locate(slug), v = prepareMusic(checked(loc), loc, slug);
       const {serveUrl, chromiumOptions, selectComposition, renderStill} = await renderer();
@@ -312,6 +334,7 @@ async function main() {
       console.log(`Usage: node scripts/cli.mjs <command> [slug]
   new <slug> [--from=<example>]   create drafts/<slug>/video.json from an example
   validate <slug>                 check a draft against the catalog
+  sound <slug>                    mix only the soundtrack (seconds) and lay it over the last render
   preview <slug> [--scenes=0,3]   render one still per scene + drafts/<slug>/preview/sheet.jpg
   render <slug>                   render drafts/<slug>/<slug>.mp4 and cover.jpg
   publish <slug> [--now | --schedule=<ISO time>] [--dry-run] [--force]

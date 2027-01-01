@@ -6,7 +6,7 @@ description: Turn a prompt into a ~60 s vertical clay-figure history/story short
 # Clay video: prompt → draft → MP4
 
 The engine (`src/engine/`) is fixed. Each video is a **draft**: one folder `drafts/<slug>/` holding
-`video.json` (the scene script) and, after rendering, `<slug>.mp4`, `cover.jpg`, `preview/`, `beat.wav`.
+`video.json` (the scene script) and, after rendering, `<slug>.mp4`, `cover.jpg`, `preview/`, `soundtrack.wav`.
 Drafts are disposable; deleting one never affects the engine or other drafts.
 
 ## Workflow
@@ -27,21 +27,51 @@ Drafts are disposable; deleting one never affects the engine or other drafts.
    Takes about 1-3 min. Report the absolute MP4 path to the user.
 8. **Iterate** on feedback by editing `video.json` and re-rendering. Never edit the engine for one video.
 
-Other commands: `node scripts/cli.mjs list`, `node scripts/cli.mjs clean <slug>` (or `clean --all`)
+Other commands: `node scripts/cli.mjs sound <slug>` (sound only), `node scripts/cli.mjs list`, `node scripts/cli.mjs clean <slug>` (or `clean --all`)
 deletes drafts. Only do that when the user asks.
 
-## Music
+## Sound
 
-- No `music` field → the CLI generates a placeholder trap beat that **drops where scenes have `energy: 2`**.
+Every video gets one mixed soundtrack: music plus **story sounds that match what is on screen**, placed on the beat.
+`scripts/sound.mjs` picks the sounds from the scenes, `tools/soundtrack.py` synthesises and mixes them (nothing to license).
+
+- **Work on sound alone** with `node scripts/cli.mjs sound <slug>` (about 10 s). It writes `soundtrack.wav`, `soundtrack.json` (every
+  cue and its time) and, if the video was rendered before, `<slug>-sound.mp4`: the last render with the new sound.
+- **Automatic:** `aim`/`kneel_aim` → gunfire (an `lmg` fires bursts), `burst`/`cannon`/`mortar` → explosions (a mortar gets a falling whistle,
+  then ringing ears and a heartbeat), `cheer`/`flag`/cards → crowd, `march`/`run` → boots, `fire`, `salute` in a quiet scene → bugle,
+  calm outdoor scenes → birds or crickets, cuts → whooshes, a jump to `energy: 2` → riser and impact, the red line → a hit.
+- **Add by hand** (`"sfx"` on a scene) what the engine cannot know: `cell_door` for a prison, `door`, `bolt` when a gun is picked up, `shout` for
+  an order, `battle_cry` for a charge, `horse`/`hooves`, `horn` for an arriving army, `camera` for fame, `drumroll`, `shing` for a blade or a prop reveal.
+  One or two per scene is enough: each sound should answer something visible.
+- **Keep people and animals low:** crowds, cries and shouts sit under the music (`voiceGain`, default 0.35). Guns, explosions and metal lead.
+- **Use silence once or twice:** `"stop": true` on the scene *before* the biggest turn (ambush, death, betrayal).
+- Shape: quiet intro → muffled build → drop on the turn → stop before the climax → quiet for the loss → crowd on the last card.
+- Sound follows the picture, so time the picture to the words: a `mortar` `delay` is divided by the scene's `speed`; land the blast before the
+  caption that describes its result (the red line appears 42 % into the scene).
+- Hear every effect: `uv run tools/soundtrack.py --demo <folder>`. An agent cannot hear: check levels and timing, and ask the user to judge the sound.
+
+### Music
+
+- **Library track (first choice when its file is there):** `"track": "versatile-hardstyle"`. That one line sets tempo and beat grid, lands the drop on the
+  first `energy: 2` scene and the quiet part on the first `energy: 0` scene after it. So plan the story's turn as the first `energy: 2` scene.
+  Tracks are listed in `music/tracks.json`; how to add one is in `music/README.md`. Audio files are git-ignored: never commit them.
+  If the file is missing, tell the user which file to add, or drop the field to use generated music.
+- No `music` or `track` field → an original slow-hardstyle track is generated on the beat grid, following the scene energies.
 - User track: copy it into `drafts/<slug>/` and run
   `uv run tools/analyze_beats.py drafts/<slug>/<track> --json drafts/<slug>/music_analysis.json`.
   It prints the tempo, a **bar-by-bar energy map** (quiet intro / groove / peak / outro) and the **biggest hits**.
   Set `"music": "<track>"` and `"beatsFile": "music_analysis.json"`; cuts then follow the track's real beat times.
   Plan scenes against the map: put `energy: 2` scenes (and the story's turn) on the big hits and peak bars,
   `energy: 0` where the music goes quiet, and keep the total beats within the track length (the validator checks).
+- **Preferred for a track with a steady beat:** use the `musicGrid` line the analyser prints instead of `beatsFile` (the beat tracker can lock onto
+  off-beat hats), set `"bpm"` to the tempo you want, and arrange with `musicEdit`: make the track's real drop (a jump in "energy per 4 grid
+  beats") land on the scene where the story turns, and its quiet intro on the loss. Splice at multiples of 4 track beats, ideally right after a `stop`.
 - To use a video's soundtrack, extract it with Remotion's bundled ffmpeg:
   `node_modules/@remotion/compositor-win32-x64-msvc/ffmpeg.exe -i <video> -vn -ac 2 -ar 44100 drafts/<slug>/audio.wav`.
-- Only use music the user has the rights to; the placeholder is always safe.
+- Do not use a soundtrack taken from another video as the music: its effects are baked in and will not match the new pictures. Use a clean track
+  (set `"musicSpeed"` to speed it up) or the generated one.
+- A Reel's video and music cannot be changed after publishing: get the user's OK on the sound first (send them a small preview).
+- Only use music the user has the rights to; the generated track is always safe.
 
 ## Directing rules of thumb
 

@@ -6,11 +6,18 @@ All option lists live in `src/engine/catalog.json` (the validator uses the same 
 {
   "title": "Caesar's Last Day",
   "bpm": 120,                       // optional (default 120); required with your own music
+  "track": "versatile-hardstyle",   // optional: a track from music/tracks.json; sets music, musicGrid, bpm and musicEdit for you
   "music": "track.mp3",             // optional, file inside the draft folder
   "musicOffset": 0.0,               // optional, seconds skipped at the start of the track
   "beatsFile": "music_analysis.json", // optional, from analyze_beats.py --json: cuts follow the real beat grid
   "stopMotion": false,              // optional: stepped animation + wobble
-  "sfx": true,                      // optional whoosh/impact on cuts
+  "musicSpeed": 1.15,               // optional with your own music: 15 % faster and higher (a "sped up" edit); beatsFile stays as analysed
+  "musicGrid": {"bpm": 104.806, "first": 0.056}, // better with your own music: its exact kick grid (printed by analyze_beats.py). The track is
+                                    // then played at the speed that fits "bpm", kicks exactly on the video's beats (no beatsFile/musicSpeed)
+  "musicEdit": [{"beat": 0, "from": 80}, {"beat": 16, "from": 96}], // with musicGrid: from video beat N play the track from its beat M
+  "musicGain": 0.62, "sfxGain": 0.85, // optional balance between music and story sounds
+  "voiceGain": 0.35,                // optional level of people and animal sounds (crowd, shouts, cries, horse, birds); 0 = none
+  "sfx": true,                      // false = music only, no story sounds
   "flagColors": ["#b3252a", "#d4a62a", "#b3252a"],  // palace banners + flag props
   "characters": {                   // optional custom looks, referenced by key in groups[].kind
     "caesar": {"preset": "king", "coat": "#f4efe0", "front": "#6a1f7a", "dress": true, "hat": "crown", "hatColor": "#3f7a3a", "beard": false}
@@ -34,7 +41,11 @@ All option lists live in `src/engine/catalog.json` (the validator uses the same 
 | `groups` | Group[] | figures |
 | `props` | `{type, at:[x,z], s?, facing?}[]` | `fire smoke hut tent cannon pedestal flag tree palm rock table pyramid cathedral bush log sandbags rifle burst mortar`: `burst` = repeating dirt hits from gunfire, `mortar` = one big blast (`delay` seconds), `flag` waves in `flagColors` |
 | `particles` | `confetti` `embers` `snow` `rain` | |
-| `energy` | 0 / 1 / 2 | beat punch strength (see SKILL.md) |
+| `energy` | 0 / 1 / 2 | beat punch strength (see SKILL.md); also picks the music mode |
+| `music` | `quiet` `muffled` `groove` `full` | override the music mode (default: 0 → quiet, 1 → muffled before the first drop, then groove, 2 → full) |
+| `stop` | true or number | cut all sound for the last beat(s) of the scene, leaving one ringing clang: use right before a turn |
+| `sfx` | (name or `{type, beat, beats?, gain?, pan?, far?}`)[] | extra story sounds; `beat` counts from the scene start (0.5 = half a beat), `beats` = length, `far` 0-1 = distance, `pan` -1…1 |
+| `autoSfx` | false | turn off the automatic sounds for this scene |
 | `shake` | number | camera shake, 0.3 subtle … 1 heavy |
 
 ## Group
