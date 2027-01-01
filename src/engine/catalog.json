@@ -13,7 +13,12 @@
     "tea",
     "river",
     "engine",
-    "mountain"
+    "mountain",
+    "airbase",
+    "sky",
+    "badlands",
+    "delta",
+    "ops"
   ],
   "moods": [
     "interior",
@@ -28,13 +33,16 @@
     "memorial",
     "dawn",
     "predawn",
-    "storm"
+    "storm",
+    "ops",
+    "glare"
   ],
   "particles": [
     "confetti",
     "embers",
     "snow",
-    "rain"
+    "rain",
+    "speed"
   ],
   "actions": [
     "idle",
@@ -62,7 +70,10 @@
     "crawl",
     "throw",
     "box",
-    "cover"
+    "cover",
+    "pilot",
+    "struggle",
+    "climb"
   ],
   "props": [
     "fire",
@@ -103,7 +114,12 @@
     "checkpoint",
     "searchlight",
     "house",
-    "mosque"
+    "mosque",
+    "t33",
+    "sabre",
+    "car",
+    "tower",
+    "radar"
   ],
   "hats": [
     "none",
@@ -124,7 +140,9 @@
     "beret",
     "flower",
     "sailor",
-    "headcloth"
+    "headcloth",
+    "peaked",
+    "flight_helmet"
   ],
   "hairStyles": [
     "short",
@@ -170,7 +188,9 @@
     "face": "round",
     "gloves": null,
     "lungi": null,
-    "vest": false
+    "vest": false,
+    "glasses": false,
+    "tie": null
   },
   "presets": {
     "napoleon": {
@@ -346,5 +366,17 @@
   "builds": [
     "human",
     "chibi"
+  ],
+  "transitions": [
+    "slam",
+    "whip",
+    "tilt",
+    "black",
+    "flyby",
+    "clouds",
+    "glitch",
+    "spin",
+    "zoom",
+    "shutter"
   ]
 }

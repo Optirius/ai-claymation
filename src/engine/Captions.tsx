@@ -1,5 +1,7 @@
 import React from 'react';
-import {AbsoluteFill, interpolate, random} from 'remotion';
+import {AbsoluteFill, Img, interpolate, random} from 'remotion';
+// @ts-ignore bundled image
+import logo from '../../branding/rr-logo-green-flag.png';
 import {loadFont} from '@remotion/google-fonts/Anton';
 import {loadFont as loadBangla} from '@remotion/google-fonts/AnekBangla';
 const {fontFamily: latin} = loadFont();
@@ -42,6 +44,15 @@ export const Captions: React.FC<{lines: [string, string?]; local: number; dur: n
 };
 
 /** Full-screen end/title card: big title + optional subtitle on a dark colour. */
+/** page sign-off: the RR logo, the page name, then a quick cut to black */
+export const LogoCard: React.FC<{title: string; local: number}> = ({title, local}) => {
+  const pop = interpolate(local, [0, 5, 9], [1.35, 0.97, 1], {extrapolateRight: 'clamp'}), name = interpolate(local, [10, 17], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
+  return <AbsoluteFill style={{background: '#000', alignItems: 'center'}}>
+    <Img src={logo} style={{position: 'absolute', top: 360, width: 1080, transform: `scale(${pop})`, opacity: Math.min(1, local / 3 + 0.3)}} />
+    <div style={{position: 'absolute', top: 1215, width: '100%', textAlign: 'center', fontFamily: fontFor(title), fontSize: 92, letterSpacing: 3, color: '#fff', opacity: name, transform: `translateY(${(1 - name) * 26}px)`}}>{title}</div>
+  </AbsoluteFill>;
+};
+
 export const TitleCard: React.FC<{card: {title: string; subtitle?: string; color?: string; footer?: string}; local: number; dur: number}> = ({card, local}) => {
   const bg = card.color ?? '#0b2a1c';
   const a = interpolate(local, [0, 12], [0, 1], {extrapolateRight: 'clamp'});

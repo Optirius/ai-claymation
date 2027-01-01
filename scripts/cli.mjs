@@ -145,7 +145,7 @@ function validate(v, loc) {
     oneOf(w, ch.hat, catalog.hats, 'hat'); oneOf(w, ch.build, catalog.builds, 'build'); oneOf(w, ch.hairStyle, catalog.hairStyles, 'hairStyle'); oneOf(w, ch.weapon, catalog.weapons, 'weapon');
     for (const k of Object.keys(ch)) if (k !== 'preset' && !(k in catalog.styleDefaults)) err(w, `unknown field "${k}" (allowed: preset, ${Object.keys(catalog.styleDefaults).join(', ')})`);
     for (const k of ['coat', 'front', 'pants', 'boots', 'skin', 'hair', 'hatColor']) if (ch[k] !== undefined && !isColor(ch[k])) err(`${w}.${k}`, 'must be "#rrggbb"');
-    for (const k of ['plume', 'cape', 'gloves', 'lungi']) if (ch[k] != null && !isColor(ch[k])) err(`${w}.${k}`, 'must be "#rrggbb" or null');
+    for (const k of ['plume', 'cape', 'gloves', 'lungi', 'tie']) if (ch[k] != null && !isColor(ch[k])) err(`${w}.${k}`, 'must be "#rrggbb" or null');
     kinds.add(name);
   }
 
@@ -160,14 +160,16 @@ function validate(v, loc) {
     if (sc.card) { if (typeof sc.card.title !== 'string') err(`${w}.card`, 'title (string) is required'); return; }
     if (!Array.isArray(sc.captions) || sc.captions.length < 1 || sc.captions.length > 2) err(`${w}.captions`, '1-2 strings: [white line, red line]');
     else sc.captions.forEach((c) => { if (typeof c !== 'string') err(`${w}.captions`, 'strings only'); else if (c.length > 42) warn(`${w}.captions`, `"${c}" is long (${c.length} chars); aim for ≤ 30`); });
-    oneOf(w, sc.set, catalog.sets, 'set'); if (!sc.set) err(w, 'set is required (or use "card")');
+    oneOf(w, sc.transition, catalog.transitions, 'transition'); oneOf(w, sc.set, catalog.sets, 'set'); if (!sc.set) err(w, 'set is required (or use "card")');
     if (sc.speed !== undefined && (typeof sc.speed !== 'number' || sc.speed <= 0 || sc.speed > 3)) err(w, 'speed must be a number in (0, 3]');
     oneOf(w, sc.mood, catalog.moods, 'mood'); oneOf(w, sc.particles, catalog.particles, 'particles');
     if (sc.energy !== undefined && ![0, 1, 2].includes(sc.energy)) err(w, 'energy must be 0, 1 or 2');
     const cams = sc.cameras ?? (sc.camera ? [sc.camera] : []);
     if (!cams.length) err(w, 'camera (or cameras: [...]) is required');
     cams.forEach((cm, k) => { const cw = sc.cameras ? `${w}.cameras[${k}]` : `${w}.camera`;
-      vec(`${cw}.from`, cm.from, 3); vec(`${cw}.to`, cm.to, 3); vec(`${cw}.look`, cm.look, 3); if (cm.lookTo) vec(`${cw}.lookTo`, cm.lookTo, 3); });
+      vec(`${cw}.from`, cm.from, 3); vec(`${cw}.to`, cm.to, 3); vec(`${cw}.look`, cm.look, 3); if (cm.lookTo) vec(`${cw}.lookTo`, cm.lookTo, 3);
+      if (cm.track !== undefined && !(sc.props?.[cm.track])) err(cw, `track ${cm.track}: the scene has no such prop (numbered from 0)`);
+      if (cm.attach !== undefined && !(sc.props?.[cm.attach])) err(cw, `attach ${cm.attach}: the scene has no such prop (numbered from 0)`); });
     if (cams.length > 1 && sc.beats / cams.length < 2) warn(w, 'shots shorter than 2 beats feel frantic');
     if (sc.groups !== undefined && !Array.isArray(sc.groups)) err(w, 'groups must be an array');
     (sc.groups ?? []).forEach((g, j) => {
@@ -179,7 +181,9 @@ function validate(v, loc) {
       oneOf(gw, g.formation, ['single', 'line', 'block', 'scatter'], 'formation'); oneOf(gw, g.weapon, catalog.weapons, 'weapon');
       if ((g.count ?? 1) > 60) warn(gw, `count ${g.count} is heavy; keep ≤ 60 per group`);
     });
-    (sc.props ?? []).forEach((p, j) => { oneOf(`${w}.props[${j}]`, p.type, catalog.props, 'prop type'); vec(`${w}.props[${j}].at`, p.at, 2); });
+    (sc.props ?? []).forEach((p, j) => { oneOf(`${w}.props[${j}]`, p.type, catalog.props, 'prop type'); vec(`${w}.props[${j}].at`, p.at, 2);
+      if (p.path && (!Array.isArray(p.path) || p.path.length < 2 || p.path.some((k, n) => !Array.isArray(k) || k.length !== 7 || k.some((x) => typeof x !== 'number') || (n && k[0] <= p.path[n - 1][0])))) err(`${w}.props[${j}].path`, 'must be [[u, x, y, z, pitch, yaw, roll], ...] with u rising from 0 to 1');
+      (p.crew ?? []).forEach((k) => {if (k !== null && !kinds.has(k)) err(`${w}.props[${j}].crew`, `"${k}" is not a preset or character`);}); });
   });
   const secs = v.beatTimes ? v.beatTimes[Math.min(beats, v.beatTimes.length - 1)] + Math.max(0, beats - v.beatTimes.length + 1) * 60 / v.bpm : (beats * 60) / (v.bpm ?? 120);
   if (secs < 20 || secs > 90) warn('duration', `${secs.toFixed(1)} s total; shorts work best at 45-65 s`);

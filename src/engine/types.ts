@@ -2,7 +2,7 @@ import catalog from './catalog.json';
 
 export type V3 = [number, number, number];
 export type Action = string;   // see catalog.actions
-export type Style = typeof catalog.styleDefaults & {plume: string | null; cape: string | null; gloves: string | null; lungi: string | null};
+export type Style = typeof catalog.styleDefaults & {plume: string | null; cape: string | null; gloves: string | null; lungi: string | null; tie: string | null};
 
 export type Group = {
   kind: string;                 // preset name (catalog.presets) or a key of script.characters
@@ -13,6 +13,7 @@ export type Group = {
   y?: number;                   // standing height (e.g. on a pedestal)
   facing?: number;              // degrees, 0 = towards +z (camera side)
   action: Action;
+  lift?: number;                // rises by this much over the scene (climbing)
   move?: [number, number];      // dx, dz over the scene (or until `then.at`)
   then?: {at: number; action: Action};
   fallen?: number;              // fraction of members lying down
@@ -20,8 +21,11 @@ export type Group = {
   weapon?: string;              // override the character's weapon for this group
 };
 
-export type Prop = {type: string; at: [number, number]; s?: number; facing?: number; delay?: number; move?: [number, number]; sink?: number; to?: [number, number]; off?: number; y?: number};   // move/sink: boats
-export type Camera = {from: V3; to: V3; look: V3; lookTo?: V3; fov?: number};
+export type Prop = {type: string; at: [number, number]; s?: number; facing?: number; delay?: number; move?: [number, number]; sink?: number; to?: [number, number]; off?: number; y?: number;
+  path?: number[][]; crew?: (string | null)[]; canopy?: 'open' | 'gone'; canopyOff?: number; gear?: boolean; rock?: number; trail?: string; silhouette?: boolean; hot?: number};   // aircraft and cars, see Flight.tsx   // move/sink: boats
+export type Camera = {from: V3; to: V3; look: V3; lookTo?: V3; fov?: number; fovTo?: number; roll?: number; rollTo?: number;
+  track?: number;               // keep looking at scene prop number n (look/lookTo become offsets from it), from/to stay in the world
+  attach?: number; rigid?: boolean};   // attach = ride on scene prop number n (from/to/look become offsets from it); rigid = also tilt with it
 
 export type Scene = {
   beats: number;
@@ -30,13 +34,15 @@ export type Scene = {
   camera?: Camera;
   cameras?: Camera[];           // several shots, cut evenly across the scene
   speed?: number;               // animation speed (0.35 = slow motion)
-  card?: {title: string; subtitle?: string; color?: string; footer?: string};  // footer fades in last (e.g. "1 / 7" teaser)  // 2D title card instead of a 3D shot
+  card?: {logo?: boolean; title: string; subtitle?: string; color?: string; footer?: string};  // footer fades in last (e.g. "1 / 7" teaser)  // 2D title card instead of a 3D shot
   groups?: Group[];
   props?: Prop[];
   particles?: string;
   energy?: 0 | 1 | 2;
   music?: string; stop?: boolean | number; sfx?: unknown[]; autoSfx?: boolean;   // sound: read by scripts/sound.mjs, not by the engine
   shake?: number;
+  scroll?: number;              // flight sets: how fast the ground rushes by (1 = jet speed, 0 = still)
+  transition?: string;          // how this scene is entered, see catalog.transitions (default: picked at random)
 };
 
 export type VideoScript = {

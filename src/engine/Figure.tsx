@@ -192,6 +192,16 @@ export const Hat: React.FC<{s: Style; c: (x: string) => string; R: number; sil: 
       <Part g="sphere" c={hc} s={[0.47, 0.25, 0.48]} />
       <Part g="box" c={hc} p={[0, -0.05, 0.42]} s={[0.4, 0.04, 0.24]} r={[0.2, 0, 0]} />
     </group>;
+    case 'peaked': return <group position={[0, R * 0.5, 0]} rotation={[-0.06, 0, 0]}>   {/* officer's peaked cap: band, wide crown, gloss visor, badge */}
+      <Part g="cyl" c={hc} p={[0, 0, 0]} s={[0.475, 0.2, 0.5]} /><Part g="sphere" c={hc} p={[0, 0.17, 0.02]} s={[0.62, 0.15, 0.64]} r={[-0.12, 0, 0]} />
+      <Part g="sphere" c={sil ? hc : '#0c0d0e'} p={[0, -0.1, 0.42]} s={[0.4, 0.035, 0.24]} r={[0.38, 0, 0]} /><Part g="cyl" c={sil ? hc : '#c9a95a'} p={[0, -0.06, 0.02]} s={[0.482, 0.025, 0.505]} />
+      {!sil && <><Part g="sphere" c="#d8b45a" p={[0, 0.1, 0.55]} s={[0.07, 0.1, 0.04]} />{[-1, 1].map((x) => <Part key={x} g="sphere" c="#d8b45a" p={[x * 0.1, 0.13, 0.53]} s={[0.09, 0.03, 0.03]} r={[0, 0, x * 0.35]} />)}<Part g="sphere" c="#b3252a" p={[0, 0.1, 0.585]} s={[0.03, 0.04, 0.02]} /></>}
+    </group>;
+    case 'flight_helmet': return <group position={[0, R * 0.12, -0.02]}>   {/* 1960s jet helmet: white shell, raised visor, oxygen mask and hose */}
+      <Part g="sphere" c={hc} p={[0, 0.12, -0.15]} s={[0.56, 0.54, 0.52]} /><Part g="sphere" c={sil ? hc : '#1a2226'} p={[0, 0.45, 0.08]} s={[0.44, 0.17, 0.4]} r={[-0.35, 0, 0]} /><Part g="sphere" c={hc} p={[0, 0.34, 0.16]} s={[0.47, 0.1, 0.34]} />
+      {[-1, 1].map((x) => <Part key={x} g="sphere" c={hc} p={[x * 0.47, -0.12, 0.02]} s={[0.12, 0.26, 0.26]} />)}
+      <Part g="sphere" c={sil ? hc : '#3a4a3e'} p={[0, -0.3, 0.42]} s={[0.25, 0.23, 0.22]} /><Part g="cyl" c={sil ? hc : '#2a332c'} p={[0, -0.52, 0.5]} s={[0.07, 0.34, 0.07]} r={[-0.25, 0, 0]} />{[-1, 1].map((x) => <Part key={x} g="box" c={sil ? hc : '#22282a'} p={[x * 0.36, -0.25, 0.25]} s={[0.05, 0.06, 0.4]} r={[0, -x * 0.5, 0]} />)}
+    </group>;
     case 'headcloth': return <group position={[0, R * 0.42, -0.02]} rotation={[-0.12, 0, 0]}>   {/* cotton cloth tied round the head, knot at the back */}
       <Part g="cyl" c={hc} p={[0, 0, 0]} s={[0.475, 0.15, 0.49]} /><Part g="cyl" c={sil ? hc : '#f1e6d4'} p={[0, 0.03, 0]} s={[0.48, 0.025, 0.495]} />
       <Part g="sphere" c={hc} p={[0, 0, -0.5]} s={[0.1, 0.09, 0.08]} /><Part g="box" c={hc} p={[0.07, -0.18, -0.52]} s={[0.1, 0.32, 0.04]} r={[0.15, 0, 0.2]} />

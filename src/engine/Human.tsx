@@ -66,6 +66,10 @@ function humanPose(a: Action, t: number, ph: number, armed: boolean): HP {
       P.weapon = false; P.face = 'pain'; P.bob = 0.008 * Math.sin(t * 2); break;
     case 'crouch': Object.assign(P, CROUCH); P.lean = 0.35; P.aRx = -0.8; P.eR = -0.9; P.aLx = -0.9; P.eL = -0.9; P.aLo = -0.2; P.wrot = -0.6;
       P.face = 'determined'; break;
+    case 'pilot': case 'struggle': {const q = a === 'struggle' ? 1 : 0, s = Math.sin(t * (q ? 9 : 2.1) + ph), s2 = Math.sin(t * (q ? 7.3 : 1.3) + ph * 2);   // seated, right hand on the stick, left on the throttle
+      P.tL = P.tR = -1.5; P.kL = P.kR = 1.1; P.aRx = -0.75 + 0.1 * s + 0.1 * q * s2; P.eR = -0.95 - 0.12 * s2; P.aRo = -0.1; P.aLx = -0.6 - 0.2 * q * s2; P.eL = -1.1 + 0.15 * q * s; P.aLo = 0.05;
+      P.weapon = false; P.jx = q * 0.05 * s; P.headYaw = (q ? 0.18 : 0.3) * s2; P.headTilt = q ? 0.08 * s : 0; P.lean = q * 0.12; P.face = q ? 'angry' : 'determined'; break;}
+    case 'climb': {const s = Math.sin(t * 5 + ph); P.tL = -0.7 - 0.5 * s; P.kL = 1 + 0.4 * s; P.tR = -0.7 + 0.5 * s; P.kR = 1 - 0.4 * s; P.aLx = -2.2 - 0.4 * s; P.aRx = -2.2 + 0.4 * s; P.eL = P.eR = -0.5; P.lean = 0.2; P.weapon = false; P.face = 'determined'; break;}
     case 'halt': P.aLx = -2.75; P.aLo = 0.25; P.eL = -0.6; P.face = 'determined'; P.headYaw = 0.1; break;
     case 'salute': P.aRx = -1.05; P.aRo = 1.0; P.eR = -2.35; P.weapon = false; P.face = 'determined'; P.headTilt = -0.04; break;
     case 'determined': P.face = 'determined'; P.headTilt = -0.04; if (armed) {P.aRx = -0.5; P.eR = -1.2; P.aLx = -0.7; P.aLo = -0.3; P.eL = -1.0; P.wrot = -1.6;} break;
@@ -139,6 +143,14 @@ const GS = 0.78;
 const FACE: Record<Face, [number, number, number]> = {neutral: [0, 0.08, 0.06], smug: [0.02, -0.15, 0.3], shocked: [0.04, -0.2, 0],
   happy: [0.02, -0.1, 0.25], angry: [-0.02, 0.4, 0.2], worried: [0.02, -0.4, 0.3], determined: [-0.014, 0.22, 0.16], pain: [0, -0.35, 0.6]};
 
+/** dress cut as two smooth shapes that meet under a sash */
+const dressGeo: Record<string, THREE.BufferGeometry> = {};
+const dressPart = (k: 'bodice' | 'long' | 'frock') => dressGeo[k] ??= (() => {
+  const P: Record<string, number[][]> = {bodice: [[0.215, 0.06], [0.215, 0.12], [0.25, 0.3], [0.295, 0.48], [0.3, 0.6], [0.26, 0.7], [0.17, 0.765], [0.08, 0.79]],
+    long: [[0.43, 0.05], [0.41, 0.2], [0.34, 0.55], [0.29, 0.85], [0.25, 1], [0.21, 1.07]], frock: [[0.42, 0.5], [0.415, 0.53], [0.36, 0.72], [0.29, 0.92], [0.235, 1.03], [0.21, 1.07]]};
+  return new THREE.LatheGeometry(new THREE.SplineCurve(P[k].map(([r, y]) => new THREE.Vector2(r, y))).getPoints(30), 40);
+})();
+
 export const HumanFigure: React.FC<{style: Style; action: Action; t: number; ph?: number; seed?: number; silhouette?: boolean; wobble?: boolean}> =
   ({style: k, action, t, ph = 0, seed = 0, silhouette = false, wobble = false}) => {
   const armed = k.weapon !== 'none';
@@ -149,13 +161,13 @@ export const HumanFigure: React.FC<{style: Style; action: Action; t: number; ph?
   const [browY, browTilt, lid] = FACE[P.face];
   const lip = '#9a5a48';
   const longFace = k.face === 'long', thinMo = k.mustache === 'thin';
-  const coversHair = ['helmet', 'roman_helmet', 'knight_helmet', 'viking_helmet', 'kabuto', 'nemes', 'turban'].includes(k.hat);
+  const coversHair = ['helmet', 'roman_helmet', 'knight_helmet', 'viking_helmet', 'kabuto', 'nemes', 'turban', 'flight_helmet'].includes(k.hat);
 
   const shade = (hex: string, f: number) => {  // darker/lighter variant of a colour for seams, flaps, soles
     const n = parseInt(hex.slice(1), 16), ch = (v: number) => Math.max(0, Math.min(255, Math.round(v * f)));
     return '#' + [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => ch(v).toString(16).padStart(2, '0')).join('');
   };
-  const military = k.belts, bare = k.gloves || k.vest, sleeve = bare ? k.skin : k.coat;   // boxing gloves = sleeveless vest
+  const military = k.belts, bare = k.gloves || k.vest, frock = (k.dress as any) === 'frock', sleeve = bare ? k.skin : k.coat, fore = frock ? k.skin : sleeve, legC = frock ? k.skin : k.pants;   // boxing gloves = sleeveless vest
   const gun = GUN[k.weapon] ?? GUN.rifle;
   const gunNode = <>
     <Weapon w={k.weapon} c={c} t={t} />
@@ -186,13 +198,13 @@ export const HumanFigure: React.FC<{style: Style; action: Action; t: number; ph?
   if (aimRig) {[P.aRx, P.aRo, P.eR] = aimRig.R; [P.aLx, P.aLo, P.eL] = aimRig.L;}
   const leg = (s: 1 | -1, th: number, kn: number) => (
     <group position={[s * 0.125 * g, HIP, 0]} rotation={[th, 0, 0]}>
-      {!k.lungi && <Part g="capsule" c={c(k.pants)} p={[0, -THIGH / 2 + 0.02, 0]} s={[0.2 * g, 0.26, 0.21 * g]} />}
+      {!k.lungi && <Part g="capsule" c={c(legC)} p={[0, -THIGH / 2 + 0.02, 0]} s={[0.2 * g, 0.26, 0.21 * g]} />}
       <group position={[0, -THIGH, 0]} rotation={[kn, 0, 0]}>
         {k.lungi   // the cloth is the whole surface: only the shin below the hem shows
           ? <Part g="cyl" c={c(k.pants)} p={[0, -LUNGI_HEM, 0]} s={[0.07, 0.1, 0.075]} />
-          : <><Part g="sphere" c={c(k.pants)} p={[0, 0, 0.01]} s={[0.095, 0.09, 0.1]} /><Part g="capsule" c={c(k.pants)} p={[0, -0.16, 0]} s={[0.165, 0.17, 0.17]} /></>}
-        <Part g="cyl" c={c(k.boots)} p={[0, -SHIN + 0.13, 0]} s={[0.085, 0.2, 0.09]} />
-        <Part g="cyl" c={c(shade(k.boots, 1.5))} p={[0, -SHIN + 0.235, 0]} s={[0.09, 0.025, 0.095]} />
+          : <><Part g="sphere" c={c(legC)} p={[0, 0, 0.01]} s={[0.095, 0.09, 0.1]} /><Part g="capsule" c={c(legC)} p={[0, -0.16, 0]} s={[0.165, 0.17, 0.17]} /></>}
+        <Part g="cyl" c={c(frock ? '#efe8da' : k.boots)} p={[0, -SHIN + 0.13, 0]} s={[0.085, 0.2, 0.09]} />
+        <Part g="cyl" c={c(frock ? '#efe8da' : shade(k.boots, 1.5))} p={[0, -SHIN + 0.235, 0]} s={[0.09, 0.025, 0.095]} />
         <Part g="box" c={c(k.boots)} p={[0, -SHIN + 0.035, 0.055]} s={[0.15, 0.09, 0.29]} />
         <Part g="box" c={c('#141010')} p={[0, -SHIN - 0.005, 0.055]} s={[0.155, 0.025, 0.3]} />
       </group>
@@ -203,9 +215,9 @@ export const HumanFigure: React.FC<{style: Style; action: Action; t: number; ph?
       <Part g="sphere" c={c(sleeve)} p={[-s * 0.02, -0.01, 0]} s={[0.088 * g, 0.085, 0.1]} />
       <Part g="capsule" c={c(sleeve)} p={[0, -0.175, 0]} s={[0.135 * g, 0.21, 0.14]} />
       <group position={[0, -UPPER, 0]} rotation={[el, 0, 0]}>
-        <Part g="sphere" c={c(sleeve)} s={[0.068, 0.068, 0.07]} />
-        <Part g="capsule" c={c(sleeve)} p={[0, -0.12, 0]} s={[0.13, 0.17, 0.13]} />
-        <Part g="cyl" c={c(k.gloves ?? (bare ? k.skin : shade(k.coat, 0.88)))} p={[0, -0.25, 0]} s={k.gloves ? [0.078, 0.11, 0.078] : [0.066, 0.05, 0.066]} />
+        <Part g="sphere" c={c(fore)} s={[0.068, 0.068, 0.07]} />
+        <Part g="capsule" c={c(fore)} p={[0, -0.12, 0]} s={frock ? [0.11, 0.17, 0.11] : [0.13, 0.17, 0.13]} />
+        <Part g="cyl" c={c(k.gloves ?? (bare || frock ? k.skin : shade(k.coat, 0.88)))} p={[0, -0.25, 0]} s={k.gloves ? [0.078, 0.11, 0.078] : [0.066, 0.05, 0.066]} />
         {k.gloves && <><Part g="sphere" c={c(k.gloves)} p={[0, -0.39, 0.02]} s={[0.115, 0.125, 0.12]} /><Part g="sphere" c={c(k.gloves)} p={[-s * 0.09, -0.35, 0.05]} s={[0.05, 0.075, 0.055]} /></>}
         <Part g="cyl" c={c(k.skin)} p={[0, -0.285, 0.005]} s={[0.04, 0.05, 0.036]} />
         <Part g="box" c={c(k.skin)} p={[0, -0.34, 0.01]} s={[0.085, 0.1, 0.05]} />
@@ -269,19 +281,22 @@ export const HumanFigure: React.FC<{style: Style; action: Action; t: number; ph?
 
   const body = (
     <group rotation={[0, 0, boil]} position={[0, P.dy, 0]}>
-      {leg(1, P.tL, P.kL)}{leg(-1, P.tR, P.kR)}
-      <Part g="box" c={c(thighC)} p={[0, HIP + 0.05, 0]} s={[0.42 * g, 0.22, 0.27 * g]} />
+      {!(k as any).noLegs && <>{leg(1, P.tL, P.kL)}{leg(-1, P.tR, P.kR)}</>}
+      {!k.dress && <Part g="box" c={c(thighC)} p={[0, HIP + 0.05, 0]} s={[0.42 * g, 0.22, 0.27 * g]} />}
       {k.lungi && <Lungi P={P} g={g} c={c(k.lungi)} band={c(shade(k.lungi, 1.9))} />}
-      {k.dress && <Part g="cone" c={c(k.coat)} p={[0, 0.62, 0]} s={[0.5 * g, 1.15, 0.45 * g]} />}
+      {k.dress && <mesh geometry={dressPart(frock ? 'frock' : 'long')} material={clothMat(c(k.coat))} scale={[g, 1, 0.78 * g]} castShadow receiveShadow />}
       <group position={[0, HIP + 0.02, 0]} rotation={[P.lean, aimRig ? aimRig.tw : 0, 0]}>
         {/* V-shaped torso: broad chest, narrower waist */}
+        {k.dress ? <><mesh geometry={dressPart('bodice')} material={clothMat(c(k.coat))} scale={[g, 1, 0.66 * g]} castShadow receiveShadow />
+          <Part g="cyl" c={c(shade(k.coat, 0.72))} p={[0, 0.1, 0]} s={[0.235 * g, 0.075, 0.18 * g]} /></> : <>
         <Part g="capsule" c={c(k.coat)} p={[0, 0.2, 0]} s={[0.46 * g, 0.18, 0.29 * g]} />
         <Part g="capsule" c={c(k.coat)} p={[0, 0.52, 0]} s={[0.58 * g, 0.24, 0.33 * g]} r={[0, 0, Math.PI / 2]} />
-        <Part g="capsule" c={c(k.coat)} p={[0, 0.5, 0]} s={[0.54 * g, 0.28, 0.33 * g]} />
-        {!bare && <Part g="box" c={c(shade(k.front, 0.92))} p={[0, 0.45, 0.158 * g]} s={[0.05, 0.56, 0.02]} />}
-        {!silhouette && !bare && [0.66, 0.53, 0.4, 0.27].map((y) => <Part key={y} g="sphere" c={k.buttons ? '#d8ae2c' : shade(k.coat, 0.6)} p={[0, y, 0.165 * g]} s={0.013} />)}
+        <Part g="capsule" c={c(k.coat)} p={[0, 0.5, 0]} s={[0.54 * g, 0.28, 0.33 * g]} /></>}
+        {!bare && !k.dress && <Part g="box" c={c(shade(k.front, 0.92))} p={[0, 0.45, 0.158 * g]} s={[0.05, 0.56, 0.02]} />}
+        {!silhouette && !bare && !k.dress && [0.66, 0.53, 0.4, 0.27].map((y) => <Part key={y} g="sphere" c={k.buttons ? '#d8ae2c' : shade(k.coat, 0.6)} p={[0, y, 0.165 * g]} s={0.013} />)}
+        {k.tie && <><Part g="box" c={c(k.tie)} p={[0, 0.56, 0.172 * g]} s={[0.075, 0.36, 0.03]} /><Part g="box" c={c(k.tie)} p={[0, 0.745, 0.15 * g]} s={[0.07, 0.06, 0.05]} /></>}
         {/* collar */}
-        {!bare && [-1, 1].map((sd) => <Part key={`col${sd}`} g="box" c={c(shade(k.coat, 0.95))} p={[sd * 0.065, 0.76, 0.11]} s={[0.1, 0.07, 0.03]} r={[0.35, 0, sd * 0.55]} />)}
+        {!bare && !k.dress && [-1, 1].map((sd) => <Part key={`col${sd}`} g="box" c={c(shade(k.coat, 0.95))} p={[sd * 0.065, 0.76, 0.11]} s={[0.1, 0.07, 0.03]} r={[0.35, 0, sd * 0.55]} />)}
         {military && <>
           <Part g="box" c={c('#3b2f22')} p={[0, 0.13, 0]} s={[0.5 * g, 0.065, 0.32 * g]} />
           <Part g="box" c={c('#c9a95a')} p={[0, 0.13, 0.163 * g]} s={[0.07, 0.055, 0.02]} />
@@ -309,6 +324,7 @@ export const HumanFigure: React.FC<{style: Style; action: Action; t: number; ph?
           </group>)}
           {hair()}
           {eye(1)}{eye(-1)}
+          {k.glasses && <>{[-1, 1].map((sd) => <React.Fragment key={`gl${sd}`}><Part g="sphere" c={c('#b89a4a')} p={[sd * 0.095, 0.005, 0.262]} s={[0.088, 0.075, 0.018]} r={[0, sd * 0.22, -sd * 0.12]} /><Part g="sphere" c={c('#14181a')} p={[sd * 0.095, 0.005, 0.27]} s={[0.079, 0.066, 0.02]} r={[0, sd * 0.22, -sd * 0.12]} /><Part g="box" c={c('#b89a4a')} p={[sd * 0.2, 0.03, 0.13]} s={[0.012, 0.014, 0.27]} r={[0, sd * 0.16, 0]} /></React.Fragment>)}<Part g="box" c={c('#b89a4a')} p={[0, 0.035, 0.285]} s={[0.07, 0.014, 0.014]} /></>}
           <Part g="capsule" c={c(k.skin)} p={[0, -0.03, 0.25]} s={[0.04, 0.065, 0.048]} r={[-0.35, 0, 0]} />
           <Part g="sphere" c={c(k.skin)} p={[0, -0.073, 0.27]} s={[0.034, 0.028, 0.03]} />
           {[-1, 1].map((sd) => <Part key={`nw${sd}`} g="sphere" c={c(k.skin)} p={[sd * 0.028, -0.078, 0.255]} s={[0.022, 0.02, 0.022]} />)}

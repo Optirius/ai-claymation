@@ -136,6 +136,39 @@ def motor(d=3):         # boat engine: exhaust pops, eight to the beat
 def jet(d=1.8):         # jet fly-past: roar and a falling whine, trembling four to the beat
     d = d or 1.8; t = T(d); u = t / d; env = np.exp(-((u - .45) / .2) ** 2); w = 1 / (1 + np.exp((u - .47) * 14))
     return fade(norm((flt(noise(d), 180, 1500) + flt(noise(d), 1500, 6000) * .45 * w + .16 * sine(900 + 900 * w)) * env * (.8 + .2 * np.cos(2 * np.pi * t * 4 / BEAT))), .05, .15)
+def turbine(d=2.4):     # jet engine spooling up, trembling four to the beat
+    d = d or 2.4; t = T(d); u = t / d; f = 260 * 9 ** u; x = sine(f) * .5 + sine(f * 1.51) * .25 + flt(noise(d), 400, 5000) * (.15 + .6 * u ** 2)
+    return fade(norm(x * (.2 + .8 * u ** 1.5) * (.85 + .15 * np.cos(2 * np.pi * t * 4 / BEAT))), .1, .25)
+def roar(d=3):          # steady jet noise from outside, pulsing with the beat
+    d = d or 3; t = T(d); x = flt(noise(d), 50, 700) * 1.3 + flt(noise(d), 700, 3500) * .25 + .1 * sine(1180 + 25 * np.sin(2 * np.pi * t / (BEAT * 4)))
+    return fade(norm(x * (.72 + .28 * np.cos(2 * np.pi * t / BEAT) ** 2)), .08, .2)
+def rush(d=2):          # air tearing past an open cockpit
+    d = d or 2; t = T(d); return fade(norm(flt(noise(d), 500, 2600) * (.7 + .3 * np.sin(2 * np.pi * t * 2 / BEAT)) + flt(noise(d), 90, 400) * (.6 + .4 * np.sin(2 * np.pi * t / BEAT + 1))), .06, .15)
+def radio(d=1.6):       # squelch, a clipped voice through a headset in eighth notes, squelch
+    d = d or 1.6; t = T(d); gate = np.zeros_like(t); k = .09
+    while k < d - .12: a = int(k * SR); gate[a:a + int(BEAT * rng.choice([.2, .3, .42]) * SR)] = rng.uniform(.6, 1); k += BEAT / 2
+    f = 135 * (1 + .18 * np.interp(t, np.linspace(0, d, int(d * 9) + 2), rng.normal(0, 1, int(d * 9) + 2))); g = np.convolve(gate, np.ones(500) / 500, "same")
+    v = formants(saw(f) + .2 * noise(d), [(620, 1), (1250, .9), (2400, .6)]) * g; x = np.tanh(flt(norm(v), 450, 2800) * 5) * .7 + flt(noise(d), 900, 3200) * .1
+    for at in (0, d - .07): add(x, at, flt(noise(.06), 1200, 5000) * np.exp(-T(.06) * 30), 1.4)
+    return fade(norm(x), .002, .02)
+def siren(d=3):         # scramble siren: one swing every two beats
+    d = d or 3; t = T(d); f = 430 + 330 * np.sin(np.pi * ((t / (2 * BEAT)) % 1)); return fade(norm(flt(np.tanh(saw(f) * 1.5 + .6 * saw(f * 1.01)), 300, 2600)), .05, .3)
+def ping(d=0):          # radar / sonar ping with a half-beat echo
+    t = T(2.0); x = np.sin(2 * np.pi * 1174.7 * t) * np.exp(-t * 5) + .3 * np.sin(2 * np.pi * 2349.3 * t) * np.exp(-t * 9); out = x.copy()
+    for k in (1, 2, 3): add(out, k * BEAT / 2, x[:int((2 - k * BEAT / 2) * SR)], .38 ** k)
+    return norm(out)
+def alarm(d=1.2):       # cockpit warning: two tones in sixteenths
+    d = d or 1.2; t = T(d); k = (t / (BEAT / 4)).astype(int); u = (t / (BEAT / 4)) % 1; return fade(norm(np.sign(np.sin(2 * np.pi * np.where(k % 2, 880, 1320) * t)) * (u < .7)), .002, .01)
+def braam(d=0):         # huge low brass hit
+    t = T(3.2); f = 43.65 * (1 - .02 * np.clip(t / 3, 0, 1)); x = sum(saw(f * m * c, rng.random()) / m ** .5 for m in (1, 2, 3, 4) for c in (.992, 1, 1.009)); env = np.clip(t / .03, 0, 1) * np.exp(-t * 1.25)
+    return fade(norm(np.tanh(flt(x, None, 1500) * .9 * env * (1 + .6 * np.exp(-t * 6))) + sine(43.65 + 50 * np.exp(-t * 18)) * np.exp(-t * 2) * .7), .004, .4)
+def subdrop(d=0):       t = T(1.7); return fade(norm(np.tanh(sine(30 + 120 * np.exp(-t * 2.6)) * 1.8) * np.exp(-t * 1.5)), .004, .2)
+def canopy(d=0):        # bang, metal shriek, and the air rushes in
+    t = T(2.4); x = norm(ring([(620, 1), (1187, .8), (2210, .6), (3140, .5)], 2.4, 6)) * .5 + flt(noise(2.4), 700, 5500) * np.exp(-t * 2) * .7; add(x, 0, door(), 1.2); return norm(x)
+def glitch(d=0):        # digital stutter: four sixteenths of broken noise
+    out = np.zeros(int(1.0 * SR)); s = BEAT / 8
+    for k in range(6): tt = T(s * .8); add(out, k * s, np.sign(np.sin(2 * np.pi * rng.choice([180, 420, 960, 2200]) * tt)) * .6 + flt(noise(s * .8), 1500) * .6, 1 - k * .13)
+    return norm(out)
 def splash(d=0): t = T(1.1); return norm(flt(noise(1.1), 350, 5500) * np.clip(t / .03, 0, 1) * np.exp(-t * 5) + sine(60 + 60 * np.exp(-t * 20)) * np.exp(-t * 10) * .7)
 def heartbeat(d=2):
     d = d or 2; out = np.zeros(int((d + .5) * SR)); k = 0.0; t = T(.25); b = sine(42 + 45 * np.exp(-t * 30)) * np.exp(-t * 16)
@@ -150,14 +183,15 @@ def riser(d=2.4):       d = d or 2.4; t = T(d); u = t / d; return fade(norm(flt(
 def impact(d=0):        t = T(1.5); return norm(np.tanh(sine(36 + 95 * np.exp(-t * 10)) * 2.5) * np.exp(-t * 2.4) + flt(noise(1.5), 700, 7000) * np.exp(-t * 20) * .9)
 def hit(d=0):           t = T(.5); return norm(np.tanh(sine(55 + 140 * np.exp(-t * 40)) * 2) * np.exp(-t * 11) + flt(noise(.5), 1500) * np.exp(-t * 40) * .9)
 def boom(d=0):          t = T(3.6); return norm(np.tanh(sine(28 + 70 * np.exp(-t * 5)) * 2.6) * np.exp(-t * 1.1) + flt(noise(3.6), None, 1500) * np.exp(-t * 5) * 1.4)
-FX = {f.__name__: f for f in (gunshot, mg, explosion, shell, crowd_cheer, battle_cry, shout, gasp, murmur, clang, cell_door, bolt, door, camera, horn, bugle, drumroll, march, run, thud, horse, hooves, birds, crickets, fire, wind, rain, heartbeat, tinnitus, shing, flap, whoosh, riser, impact, hit, boom, motor, splash, jet)}
+FX = {f.__name__: f for f in (turbine, roar, rush, radio, siren, ping, alarm, braam, subdrop, canopy, glitch, gunshot, mg, explosion, shell, crowd_cheer, battle_cry, shout, gasp, murmur, clang, cell_door, bolt, door, camera, horn, bugle, drumroll, march, run, thud, horse, hooves, birds, crickets, fire, wind, rain, heartbeat, tinnitus, shing, flap, whoosh, riser, impact, hit, boom, motor, splash, jet)}
 LEAD = {"shell", "whoosh", "riser", "drumroll"}
 #        level in the mix, reverb send, ducking of the music (0-1), length of the duck (s)
 MIX = {"gunshot": (.62, .22, .35, .12), "mg": (.55, .2, .35, 0), "explosion": (.68, .35, .55, .5), "shell": (.11, .25, .2, 0), "crowd_cheer": (.5, .35, .05, 0), "battle_cry": (.45, .3, .05, 0),
        "shout": (.42, .3, .05, 0), "gasp": (.4, .3, .05, .3), "murmur": (.22, .3, 0, 0), "clang": (.6, .45, .3, .5), "cell_door": (.8, .45, .5, .6), "bolt": (.5, .15, .2, .15), "door": (.75, .3, .4, .3), "camera": (.45, .1, .2, .2),
        "horn": (.42, .4, .15, 0), "bugle": (.3, .5, .2, 0), "drumroll": (.3, .2, 0, 0), "march": (.42, .15, .1, 0), "run": (.34, .12, 0, 0), "thud": (.6, .15, .2, .2), "horse": (.4, .3, .1, 0), "hooves": (.4, .15, .1, 0), "birds": (.11, .35, 0, 0),
        "crickets": (.05, .2, 0, 0), "fire": (.2, .05, 0, 0), "wind": (.16, .1, 0, 0), "rain": (.14, .05, 0, 0), "heartbeat": (.75, .05, .2, 0), "tinnitus": (.09, .1, 0, 0), "shing": (.3, .3, .1, 0), "flap": (.3, .05, 0, 0),
-       "whoosh": (.28, .1, 0, 0), "riser": (.24, .15, 0, 0), "motor": (.3, .1, 0, 0), "jet": (.4, .25, .1, 0), "splash": (.4, .25, .1, 0), "impact": (.7, .3, .35, .3), "hit": (.42, .12, .2, .12), "boom": (.6, .4, .5, .8)}
+       "whoosh": (.28, .1, 0, 0), "riser": (.24, .15, 0, 0), "motor": (.3, .1, 0, 0), "jet": (.4, .25, .1, 0), "turbine": (.3, .2, .1, 0), "roar": (.11, .1, 0, 0), "rush": (.11, .1, 0, 0), "radio": (.42, .12, .25, 0), "siren": (.17, .4, .05, 0), "ping": (.34, .5, .15, .2), "alarm": (.07, .1, 0, 0),
+       "braam": (.62, .45, .4, .7), "subdrop": (.6, .2, .3, .3), "canopy": (.6, .35, .4, .4), "glitch": (.34, .15, .3, .25), "splash": (.4, .25, .1, 0), "impact": (.7, .3, .35, .3), "hit": (.42, .12, .2, .12), "boom": (.6, .4, .5, .8)}
 
 VOICES = {"crowd_cheer", "battle_cry", "shout", "gasp", "murmur", "horse", "birds", "crickets"}   # people and animals: kept low, under the music (plan.voiceGain)
 

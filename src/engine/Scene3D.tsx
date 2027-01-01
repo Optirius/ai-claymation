@@ -4,6 +4,7 @@ import {random} from 'remotion';
 import * as THREE from 'three';
 import {Part, clayTexture, mat} from './clay';
 import {Figure} from './Figure';
+import {FlightProp, FlightSet, Streaks, poseAt, poseQuat} from './Flight';
 import catalog from './catalog.json';
 import {resolveStyle, shotAt} from './types';
 import type {Group, Prop, Scene, V3, VideoScript} from './types';
@@ -21,21 +22,23 @@ const MOODS: Record<string, Mood> = {
   predawn:  {sky: '#3f5c84', fog: '#4b688c', near: 12, far: 62, hs: '#c2d0ea', hg: '#3a4250', hemi: 1.5, sun: 2.4, sc: '#c4d6ff', dir: [-8, 12, 10]},
   storm:    {sky: '#6d7f86', fog: '#7c8d92', near: 9, far: 58, hs: '#dbe8ec', hg: '#6a7462', hemi: 2.1, sun: 2.3, sc: '#e8f1f5', dir: [-7, 11, -3]},
   mist:     {sky: '#cdd5cc', fog: '#d4dbd2', near: 4, far: 40, hs: '#f2f4ee', hg: '#6f7a5a', hemi: 1.5, sun: 1.5, sc: '#fff0d0'},
-  memorial: {sky: '#0c1a12', fog: '#0c1a12', near: 9, far: 34, hs: '#a8c8b0', hg: '#1a2a1e', hemi: 1.1, sun: 4.5, sc: '#ffc46a', dir: [-4, 7, -10]},
+  memorial: {sky: '#0c1a12', fog: '#0c1a12', near: 9, far: 34, hs: '#a8c8b0', hg: '#1a2a1e', hemi: 1.9, sun: 4.5, sc: '#ffc46a', dir: [-4, 7, -10]},
+  ops:      {sky: '#0a1214', fog: '#0a1214', near: 10, far: 50, hs: '#8fb8a8', hg: '#0c1412', hemi: 0.75, sun: 0.9, sc: '#bfe8d0', dir: [4, 12, 9]},
+  glare:    {sky: '#8cc4ea', fog: '#d8e4e4', near: 45, far: 135, hs: '#f4f8ff', hg: '#a8946a', hemi: 1.5, sun: 3.2, sc: '#fff0d0', dir: [10, 16, 9]},
   dawn:     {sky: '#f4b36c', fog: '#f1c28a', near: 14, far: 90, hs: '#ffe2b8', hg: '#4f4430', hemi: 1.3, sun: 3.4, sc: '#ffc070', dir: [-12, 6, -12]},
 };
-const SET_DEFAULT: Record<string, string> = {palace: 'interior', field: 'day', snow: 'cold', city: 'warm', desert: 'warm', village: 'day', jungle: 'day', room: 'interior', paddy: 'day', lake: 'day', tea: 'day', river: 'day', engine: 'interior', mountain: 'day'};
-const GROUND: Record<string, string> = {palace: '#cfae7c', field: '#86b04f', snow: '#edf2f7', city: '#b09a7c', desert: '#e2c289', village: '#8fae5a', jungle: '#557f34', room: '#8a5a3a', paddy: '#6f8a3e', lake: '#64813a', tea: '#5d7a38', river: '#6d7c40', engine: '#3c4043', mountain: '#8f8574'};
+const SET_DEFAULT: Record<string, string> = {palace: 'interior', field: 'day', snow: 'cold', city: 'warm', desert: 'warm', village: 'day', jungle: 'day', room: 'interior', paddy: 'day', lake: 'day', tea: 'day', river: 'day', engine: 'interior', mountain: 'day', airbase: 'warm', sky: 'day', badlands: 'warm', delta: 'day', ops: 'ops'};
+const GROUND: Record<string, string> = {palace: '#cfae7c', field: '#86b04f', snow: '#edf2f7', city: '#b09a7c', desert: '#e2c289', village: '#8fae5a', jungle: '#557f34', room: '#8a5a3a', paddy: '#6f8a3e', lake: '#64813a', tea: '#5d7a38', river: '#6d7c40', engine: '#3c4043', mountain: '#8f8574', airbase: '#c9b184', sky: '#b9c9a0', badlands: '#dcbd88', delta: '#9a8d70', ops: '#20282a'};
 
 const ease = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
 const lerp3 = (a: V3, b: V3, p: number): V3 => [a[0] + (b[0] - a[0]) * p, a[1] + (b[1] - a[1]) * p, a[2] + (b[2] - a[2]) * p];
 
-const CameraRig: React.FC<{pos: V3; look: V3; fov: number; shake: number; frame: number}> = ({pos, look, fov, shake, frame}) => {
+const CameraRig: React.FC<{pos: V3; look: V3; fov: number; shake: number; frame: number; up: V3; roll: number}> = ({pos, look, fov, shake, frame, up, roll}) => {
   const {camera} = useThree() as any;
   const f = frame / 30, sx = shake * 0.035 * (Math.sin(f * 13.1) + 0.6 * Math.sin(f * 29.3)), sy = shake * 0.035 * (Math.sin(f * 11.7 + 1) + 0.6 * Math.sin(f * 23.9));
   camera.position.set(pos[0] + sx, pos[1] + sy, pos[2]);
   camera.fov = fov; camera.updateProjectionMatrix();
-  camera.lookAt(look[0], look[1], look[2]);
+  camera.up.set(up[0], up[1], up[2]); camera.lookAt(look[0], look[1], look[2]); if (roll) camera.rotateZ((roll * Math.PI) / 180);
   return null;
 };
 
@@ -305,7 +308,7 @@ const Jet: React.FC<{p: Prop; t: number; prog: number}> = ({p, t, prog}) => {
       <Part g="box" c={c} p={[0, 0.75, -2.15]} s={[0.07, 1, 0.8]} r={[-0.5, 0, 0]} />
     </group></group>;
 };
-const PropView: React.FC<{p: Prop; t: number; flag: string[]; i: number; prog: number}> = ({p, t, flag, i, prog}) => {
+const PropView: React.FC<{p: Prop; t: number; flag: string[]; i: number; prog: number; script?: VideoScript}> = ({p, t, flag, i, prog, script}) => {
   const at = p.at, s = p.s ?? 1;
   switch (p.type) {
     case 'fire': return <Fire at={at} s={s} t={t} />;
@@ -385,6 +388,7 @@ const PropView: React.FC<{p: Prop; t: number; flag: string[]; i: number; prog: n
     case 'pot': return <group position={[at[0], 0, at[1]]} scale={s}>
       <Part g="cyl" c="#a9adb0" p={[0, 0.2, 0]} s={[0.26, 0.36, 0.26]} /><Part g="cyl" c="#c3c7c9" p={[0, 0.39, 0]} s={[0.3, 0.04, 0.3]} /><Part g="sphere" c="#f4efe2" p={[0, 0.4, 0]} s={[0.25, 0.12, 0.25]} />
       <Part g="cyl" c="#b9bdbf" p={[0.55, 0.05, 0.2]} s={[0.22, 0.04, 0.22]} /><Part g="sphere" c="#f4efe2" p={[0.55, 0.08, 0.2]} s={[0.15, 0.08, 0.15]} /></group>;
+    case 't33': case 'sabre': case 'car': case 'tower': case 'radar': return script ? <FlightProp p={p} t={t} prog={prog} script={script} /> : null;
     case 'coffin': return <Coffin at={at} s={s} facing={p.facing} colors={flag} />;
     case 'gunboat': return <Gunboat p={p} t={t} prog={prog} i={i} />;
     case 'jet': return <Jet p={p} t={t} prog={prog} />;
@@ -460,8 +464,9 @@ const Leafy: React.FC<{x: number; z: number; s: number; i: number}> = ({x, z, s,
   <Part g="cyl" c="#5a3e26" p={[0, 1.2, 0]} s={[0.2, 2.4, 0.2]} /><Part g="sphere" c={i % 3 === 0 ? '#3f6f2c' : i % 3 === 1 ? '#4d7f34' : '#56883a'} p={[0, 3.2, 0]} s={[1.7, 1.6, 1.7]} />
   <Part g="sphere" c="#467530" p={[0.8, 2.7, 0.3]} s={[1, 0.9, 1]} /></group>;
 
-const SetView: React.FC<{set: string; burning: boolean; flag: string[]; t: number}> = ({set, burning, flag, t}) => {
+const SetView: React.FC<{set: string; burning: boolean; flag: string[]; t: number; scroll?: number}> = ({set, burning, flag, t, scroll}) => {
   switch (set) {
+    case 'airbase': case 'sky': case 'badlands': case 'delta': case 'ops': return <FlightSet set={set} t={t} scroll={scroll} />;
     case 'tea':   // hill-country tea garden: clipped bushes in rows, shade trees, a shallow stream down the middle (|x| < 0.8)
       return <>
         <Part g="box" c="#5f4a30" p={[0, 0.01, -20]} s={[3.1, 0.03, 90]} shadow={false} />
@@ -676,7 +681,7 @@ const GroupView: React.FC<{g: Group; gi: number; t: number; p: number; script: V
   return <>{layout(g, gi).map((m, i) => {
     const act = m.fallen ? 'fallen' : action;
     const moving = !m.fallen;
-    return <group key={i} position={[m.x + (moving ? mx : 0), g.y ?? 0, m.z + (moving ? mz : 0)]}
+    return <group key={i} position={[m.x + (moving ? mx : 0), (g.y ?? 0) + (g.lift ?? 0) * mp, m.z + (moving ? mz : 0)]}
       rotation={[0, ((g.facing ?? 0) * Math.PI) / 180 + m.yaw * (act === 'fallen' ? 8 : 1), 0]}>
       <Figure style={style} action={act} t={act === 'throw' || act === 'box' ? (t * (script.bpm ?? 100)) / 100 : t} ph={m.ph} seed={gi * 100 + i} silhouette={g.silhouette} wobble={!!script.stopMotion} />
     </group>;
@@ -692,10 +697,15 @@ export const Scene3D: React.FC<{sc: Scene; script: VideoScript; local: number; d
   const flag = script.flagColors ?? ['#2446a8', '#f4f4f4', '#d8262b'];
   const shot = shotAt(sc, local, dur), C = shot.cam;
   const ce = (sc.energy ?? 1) === 2 ? 1 - Math.pow(1 - shot.p, 4) : ease(shot.p);  // hype shots: fast move that settles (speed-ramp feel)
-  const cam = lerp3(C.from, C.to, ce), look = lerp3(C.look, C.lookTo ?? C.look, ce);
-  const L = C.look, D = m.dir ?? [9, 16, 12];
+  let cam = lerp3(C.from, C.to, ce), look = lerp3(C.look, C.lookTo ?? C.look, ce), up: V3 = [0, 1, 0];
+  const host = C.attach !== undefined ? sc.props?.[C.attach] : undefined;
+  if (host) {const o = poseAt(host, p, t), q = C.rigid ? poseQuat(o) : new THREE.Quaternion(), on = (v: V3): V3 => {const w = new THREE.Vector3(...v).applyQuaternion(q); return [w.x + o.pos[0], w.y + o.pos[1] + (host.y ?? 0), w.z + o.pos[2]];};
+    cam = on(cam); look = on(look); const w = new THREE.Vector3(0, 1, 0).applyQuaternion(q); up = [w.x, w.y, w.z];}
+  const prey = C.track !== undefined ? sc.props?.[C.track] : undefined;
+  if (prey) {const o = poseAt(prey, p, t); look = [look[0] + o.pos[0], look[1] + o.pos[1] + (prey.y ?? 0), look[2] + o.pos[2]];}
+  const L = host || prey ? look : C.look, D = m.dir ?? [9, 16, 12];
   return <>
-    <CameraRig pos={cam} look={look} fov={C.fov ?? 38} shake={sc.shake ?? 0} frame={frame} />
+    <CameraRig pos={cam} look={look} fov={(C.fov ?? 38) + ((C.fovTo ?? C.fov ?? 38) - (C.fov ?? 38)) * ce} shake={sc.shake ?? 0} frame={frame} up={up} roll={(C.roll ?? 0) + ((C.rollTo ?? C.roll ?? 0) - (C.roll ?? 0)) * ce} />
     <color attach="background" args={[m.sky]} />
     <fog attach="fog" args={[m.fog, m.near, m.far]} />
     <hemisphereLight args={[m.hs, m.hg, m.hemi]} />
@@ -708,8 +718,8 @@ export const Scene3D: React.FC<{sc: Scene; script: VideoScript; local: number; d
       <planeGeometry args={[300, 300]} />
       <meshStandardMaterial color={GROUND[sc.set ?? 'field'] ?? '#86b04f'} roughness={0.95} />
     </mesh>
-    <SetView set={sc.set ?? 'field'} burning={burning} flag={flag} t={t} />
-    {sc.props?.map((pr, i) => <group key={i} position={[0, pr.y ?? (pr.type === 'jet' ? 9 : 0), 0]}><PropView p={pr} t={t} flag={flag} i={i} prog={p} /></group>)}
+    <SetView set={sc.set ?? 'field'} burning={burning} flag={flag} t={t} scroll={sc.scroll} />
+    {sc.props?.map((pr, i) => <group key={i} position={[0, pr.y ?? (pr.type === 'jet' ? 9 : 0), 0]}><PropView p={pr} t={t} flag={flag} i={i} prog={p} script={script} /></group>)}
     {sc.set === 'river' && (sc.groups ?? []).filter((g) => g.action === 'crawl' && !(g.then && p >= g.then.at)).map((g, i) => {
       const mp = Math.min(1, p / (g.then?.at ?? 1)), z = g.at[1] + (g.move?.[1] ?? 0) * mp;
       return z > 6.6 ? null : <Wade key={`swim${i}`} x={g.at[0] + (g.move?.[0] ?? 0) * mp} z={z} y={0.34} still={false} t={t} dir={((g.facing ?? 0) * Math.PI) / 180} low seed={i} />;})}
@@ -717,6 +727,7 @@ export const Scene3D: React.FC<{sc: Scene; script: VideoScript; local: number; d
       const act = g.then && p >= g.then.at ? g.then.action : g.action, mp = Math.min(1, p / (g.then?.at ?? 1)), x = g.at[0] + (g.move?.[0] ?? 0) * mp, z = g.at[1] + (g.move?.[1] ?? 0) * mp;
       return (g.count ?? 1) > 1 || g.y || Math.abs(x) > 0.85 || act === 'fallen' ? [] : [<Wade key={`wade${i}`} x={x} z={z} still={!['crawl', 'run', 'fight', 'march', 'throw'].includes(act)} t={['crawl', 'run', 'fight', 'march', 'throw'].includes(act) ? t : t * 0.5} dir={((g.facing ?? 0) * Math.PI) / 180} low={act === 'crawl'} seed={i} />];})}
     {(sc.groups ?? []).map((g, i) => <GroupView key={i} g={g} gi={i} t={t} p={p} script={script} />)}
-    {sc.particles && <Particles type={sc.particles} t={t} center={L} cam={cam} />}
+    {sc.particles === 'speed' && <Streaks t={t} c={cam} />}
+    {sc.particles && sc.particles !== 'speed' && <Particles type={sc.particles} t={t} center={L} cam={cam} />}
   </>;
 };
