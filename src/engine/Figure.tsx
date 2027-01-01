@@ -187,6 +187,10 @@ export const Hat: React.FC<{s: Style; c: (x: string) => string; R: number; sil: 
       <Part g="sphere" c={hc} s={[0.47, 0.25, 0.48]} />
       <Part g="box" c={hc} p={[0, -0.05, 0.42]} s={[0.4, 0.04, 0.24]} r={[0.2, 0, 0]} />
     </group>;
+    case 'sailor': return <group position={[0, R * 0.62, -0.03]} rotation={[-0.1, 0, 0.05]}>
+      <Part g="cyl" c={sil ? hc : '#1d2433'} p={[0, 0, 0]} s={[0.43, 0.11, 0.45]} />
+      <Part g="sphere" c={hc} p={[0, 0.11, 0]} s={[0.52, 0.1, 0.52]} />
+    </group>;
     case 'tophat': return <group position={[0, R + 0.02, 0]}>
       <Part g="cyl" c={hc} p={[0, 0, 0]} s={[0.52, 0.04, 0.52]} />
       <Part g="cyl" c={hc} p={[0, 0.3, 0]} s={[0.32, 0.6, 0.32]} />

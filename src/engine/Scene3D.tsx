@@ -23,8 +23,8 @@ const MOODS: Record<string, Mood> = {
   memorial: {sky: '#0c1a12', fog: '#0c1a12', near: 9, far: 34, hs: '#a8c8b0', hg: '#1a2a1e', hemi: 1.1, sun: 4.5, sc: '#ffc46a', dir: [-4, 7, -10]},
   dawn:     {sky: '#f4b36c', fog: '#f1c28a', near: 14, far: 90, hs: '#ffe2b8', hg: '#4f4430', hemi: 1.3, sun: 3.4, sc: '#ffc070', dir: [-12, 6, -12]},
 };
-const SET_DEFAULT: Record<string, string> = {palace: 'interior', field: 'day', snow: 'cold', city: 'warm', desert: 'warm', village: 'day', jungle: 'day', room: 'interior', paddy: 'day', lake: 'day', tea: 'day'};
-const GROUND: Record<string, string> = {palace: '#cfae7c', field: '#86b04f', snow: '#edf2f7', city: '#b09a7c', desert: '#e2c289', village: '#8fae5a', jungle: '#557f34', room: '#8a5a3a', paddy: '#6f8a3e', lake: '#64813a', tea: '#5d7a38'};
+const SET_DEFAULT: Record<string, string> = {palace: 'interior', field: 'day', snow: 'cold', city: 'warm', desert: 'warm', village: 'day', jungle: 'day', room: 'interior', paddy: 'day', lake: 'day', tea: 'day', river: 'day', engine: 'interior'};
+const GROUND: Record<string, string> = {palace: '#cfae7c', field: '#86b04f', snow: '#edf2f7', city: '#b09a7c', desert: '#e2c289', village: '#8fae5a', jungle: '#557f34', room: '#8a5a3a', paddy: '#6f8a3e', lake: '#64813a', tea: '#5d7a38', river: '#6d7c40', engine: '#3c4043'};
 
 const ease = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
 const lerp3 = (a: V3, b: V3, p: number): V3 => [a[0] + (b[0] - a[0]) * p, a[1] + (b[1] - a[1]) * p, a[2] + (b[2] - a[2]) * p];
@@ -75,8 +75,10 @@ const Fire: React.FC<{at: [number, number]; s?: number; t: number}> = ({at, s = 
   <group position={[at[0], 0, at[1]]} scale={s}>
     {([['#ff4a12', 0.55, 1.5, 0], ['#ff8a1a', 0.4, 1.2, 1], ['#ffd34a', 0.22, 0.8, 2]] as const).map(([col, r, h, i]) => {
       const f = 1 + 0.25 * Math.sin(t * 19 + i * 2.1) + 0.12 * Math.sin(t * 31 + i);
-      return <Part key={i} g="cone" c={col} e={col} p={[0.08 * Math.sin(t * 13 + i), (h * f) / 2, 0]} s={[r, h * f, r]} shadow={false} />;
+      return <Part key={i} g="cone" c="#1a0500" e={col} o={i ? 0.9 : 0.7} p={[0.08 * Math.sin(t * 13 + i), (h * f) / 2, 0.02 * i]} s={[r, h * f, r]} shadow={false} />;
     })}
+    {[0, 1, 2, 3].map((j) => {const a = j * 1.57 + 0.6, h = 0.75 + 0.25 * Math.sin(t * 17 + j * 1.9);   // side tongues, so it reads as flames and not one cone
+      return <Part key={`s${j}`} g="cone" c="#1a0500" e={j % 2 ? '#ff7a1a' : '#ff5a14'} o={0.8} p={[Math.cos(a) * 0.38, h / 2, Math.sin(a) * 0.38]} s={[0.24, h, 0.24]} r={[Math.sin(a) * 0.2, 0, -Math.cos(a) * 0.2]} shadow={false} />;})}
     <pointLight color="#ff7a2a" intensity={25 * s * (1 + 0.2 * Math.sin(t * 23))} distance={12 * s} decay={2} position={[0, 1.2, 0]} />
   </group>
 );
@@ -219,11 +221,11 @@ const Mortar: React.FC<{at: [number, number]; s: number; t: number}> = ({at, s, 
 };
 /** River craft with a silhouetted crew on board. facing 0 = bow towards the camera; `move` like a group; `sink` = second at which it is hit, lists and goes down. */
 /** hull outline seen from above (pointed bow towards +z), extruded upwards and flared a little */
-function hullGeometry(L: number, W: number, H: number) {
+function hullGeometry(L: number, W: number, H: number, F = H) {   // F: height the flare is measured over (a stripe passes its hull's height to follow it)
   const sh = new THREE.Shape(), w = W / 2, b = L / 2; sh.moveTo(-w * 0.85, b); sh.lineTo(w * 0.85, b); sh.lineTo(w, b - L * 0.1); sh.lineTo(w, -b * 0.35); sh.quadraticCurveTo(w * 0.85, -b * 0.8, 0, -b * 1.08); sh.quadraticCurveTo(-w * 0.85, -b * 0.8, -w, -b * 0.35); sh.lineTo(-w, b - L * 0.1); sh.closePath();
   const g = new THREE.ExtrudeGeometry(sh, {depth: H, bevelEnabled: true, bevelSize: 0.06, bevelThickness: 0.06, bevelSegments: 3, curveSegments: 14}); g.rotateX(-Math.PI / 2);
   const p = g.attributes.position as THREE.BufferAttribute;
-  for (let i = 0; i < p.count; i++) {const k = 0.78 + 0.22 * Math.max(0, Math.min(1, p.getY(i) / H)), z = p.getZ(i); p.setX(i, p.getX(i) * k); p.setZ(i, z * (z > 0 ? 0.88 + 0.12 * k : 1)); if (z > b * 0.5) p.setY(i, p.getY(i) + (p.getY(i) > H * 0.5 ? (z - b * 0.5) * 0.12 : 0));}
+  for (let i = 0; i < p.count; i++) {const k = 0.78 + 0.22 * Math.max(0, Math.min(1, p.getY(i) / F)), z = p.getZ(i); p.setX(i, p.getX(i) * k); p.setZ(i, z * (z > 0 ? 0.88 + 0.12 * k : 1)); if (z > b * 0.5) p.setY(i, p.getY(i) + (p.getY(i) > F * 0.5 ? (z - b * 0.5) * 0.12 : 0));}
   g.computeVertexNormals(); return g;
 }
 const CREW = {...catalog.styleDefaults, ...(catalog.presets as any).ww2_soldier, hat: 'helmet', weapon: 'rifle'};
@@ -258,6 +260,49 @@ const Boat: React.FC<{p: Prop; t: number; prog: number; i: number}> = ({p, t, pr
     </group>
     {hit > 0 && <><Smoke at={[x, z]} s={big ? 1.6 : 1.1} t={t} /><Mortar at={[x, z]} s={big ? 1.3 : 0.9} t={hit} /></>}
   </>;
+};
+/** Converted tug used as a gunboat: 40 mm gun on the foredeck, wheelhouse, funnel, open aft deck. facing 0 = bow to the camera.
+ *  Figures stand on it with y = 1.55; aft deck is 2.6-5.6 behind the centre. `sink` = second it is hit, burns and settles. */
+const Gunboat: React.FC<{p: Prop; t: number; prog: number; i: number}> = ({p, t, prog, i}) => {
+  const L = 13, W = 3.7, H = 1.5, hit = p.sink === undefined ? -1 : t - p.sink, k = Math.max(0, Math.min(1, hit / 6)), moving = !!p.move && hit < 0;
+  const geom = React.useMemo(() => hullGeometry(L, W, H), []), stripe = React.useMemo(() => hullGeometry(L, W, 0.34, H), []);
+  const grey = '#77838a', dk = '#3a4348', gun = (z: number, y: number, dir: number, s: number) => <group position={[0, y, z]} rotation={[0, dir, 0]} scale={s}>
+    <Part g="cyl" c={dk} p={[0, 0.15, 0]} s={[0.75, 0.3, 0.75]} /><Part g="box" c="#56636a" p={[0, 0.65, 0]} s={[0.6, 0.8, 0.7]} />
+    {[-1, 1].map((sd) => <Part key={sd} g="box" c={grey} p={[sd * 0.42, 0.95, 0.42]} s={[0.55, 0.95, 0.07]} r={[-0.15, sd * 0.25, 0]} />)}
+    <group position={[0, 1.05, 0.2]} rotation={[-0.35, 0, 0]}><Part g="cyl" c="#2b3135" p={[0, 0, 1.15]} s={[0.07, 2.3, 0.07]} r={[Math.PI / 2, 0, 0]} /><Part g="cyl" c="#2b3135" p={[0, 0, 2.3]} s={[0.12, 0.28, 0.12]} r={[Math.PI / 2, 0, 0]} /><Part g="box" c="#2b3135" p={[0, 0, -0.1]} s={[0.24, 0.28, 0.8]} /></group></group>;
+  return <group position={[p.at[0] + (p.move?.[0] ?? 0) * prog, 0, p.at[1] + (p.move?.[1] ?? 0) * prog]} rotation={[0, ((p.facing ?? 0) * Math.PI) / 180, 0]} scale={p.s ?? 1}>
+    <group position={[0, Math.sin(t * 1.4 + i) * 0.02 - k * k * 1.5, 0]} rotation={[-k * 0.1, 0, Math.sin(t * 1.1 + i) * 0.006 + k * 0.2]}>
+      <mesh geometry={geom} material={mat(grey)} position={[0, -0.02, 0]} castShadow receiveShadow />
+      <mesh geometry={stripe} material={mat('#7a3328')} position={[0, 0.02, 0]} scale={[1.015, 1, 1.006]} />
+      <Part g="box" c="#6a5c46" p={[0, H, -1.7]} s={[W * 0.9, 0.1, L * 0.64]} />
+      {[-1, 1].flatMap((sd) => [0, 1, 2, 3, 4, 5].map((j) => <Part key={`r${sd}${j}`} g="cyl" c={dk} p={[sd * W * 0.47, H + 0.36, 2.2 - j * 1.35]} s={[0.03, 0.7, 0.03]} />))}
+      {[-1, 1].flatMap((sd) => [0.38, 0.7].map((y) => <Part key={`rl${sd}${y}`} g="cyl" c={dk} p={[sd * W * 0.47, H + y, -1.2]} s={[0.022, 6.8, 0.022]} r={[Math.PI / 2, 0, 0]} />))}
+      {[-1, 1].flatMap((sd) => [0, 1, 2].map((j) => <Part key={`ty${sd}${j}`} g="sphere" c="#23272a" p={[sd * W * 0.5, 0.85, 1.6 - j * 2.4]} s={[0.14, 0.36, 0.36]} />))}
+      <Part g="box" c="#8d989d" p={[0, H + 1.1, 0.3]} s={[2.2, 2.2, 2.3]} /><Part g="box" c={dk} p={[0, H + 2.26, 0.3]} s={[2.5, 0.14, 2.7]} />
+      {[-0.68, 0, 0.68].map((x) => <Part key={x} g="box" c="#1d262b" p={[x, H + 1.55, 1.46]} s={[0.52, 0.55, 0.05]} />)}
+      {[-1, 1].flatMap((sd) => [-0.25, 0.75].map((z) => <Part key={`w${sd}${z}`} g="box" c="#1d262b" p={[sd * 1.11, H + 1.55, z]} s={[0.05, 0.55, 0.6]} />))}
+      <Part g="cyl" c="#56636a" p={[0, H + 1.1, -1.75]} s={[0.42, 2.2, 0.42]} /><Part g="cyl" c="#23272a" p={[0, H + 2.1, -1.75]} s={[0.45, 0.35, 0.45]} />
+      <Part g="cyl" c={dk} p={[0, H + 3.5, 0.1]} s={[0.05, 2.6, 0.05]} /><Part g="cyl" c={dk} p={[0, H + 4, 0.1]} s={[0.03, 1.3, 0.03]} r={[0, 0, Math.PI / 2]} />
+      <group position={[0, H + 4.35, 0]} rotation={[0, Math.sin(t * 3) * 0.12, 0]}><Part g="box" c="#006a4e" p={[0, 0, -0.75]} s={[0.04, 0.78, 1.3]} /><Part g="cyl" c="#f42a41" p={[0, 0, -0.72]} s={[0.25, 0.06, 0.25]} r={[0, 0, Math.PI / 2]} /><Part g="sphere" c="#e8b53a" p={[0, 0, -0.72]} s={[0.05, 0.15, 0.1]} /></group>
+      {gun(3.4, H + 0.05, 0, 1)}
+      {hit > 0 && [[0, -2.4, 1.3], [0.7, -3.6, 0.9], [-0.6, 0.4, 1]].map(([x, z, s], j) => <group key={j} position={[0, H, 0]}><Fire at={[x, z]} s={s} t={t + j} /></group>)}
+    </group>
+    {moving && [-1, 1].flatMap((sd) => [0, 1, 2, 3, 4, 5].map((j) => <Part key={`w${sd}${j}`} g="sphere" c="#e6efe9" o={Math.round((0.6 - j * 0.09) * 20) / 20} p={[sd * (W * 0.34 + j * 0.34), 0.3, L * 0.42 - j * 2.3 + Math.sin(t * 9 + j) * 0.1]} s={[0.1 + j * 0.03, 0.05, 1.35]} r={[0, sd * 0.16, 0]} shadow={false} />))}
+    {hit > 0 && <><Smoke at={[0, -2]} s={2} t={t} /></>}
+  </group>;
+};
+/** Small swept-wing jet fighter. Flies from `at` by `move` over the scene at height y (default 9); nose follows the direction of flight. */
+const Jet: React.FC<{p: Prop; t: number; prog: number}> = ({p, t, prog}) => {
+  const [dx, dz] = p.move ?? [0, 0], c = '#a9b2b5', d = '#7f8a8e', disc = (x: number, y: number, z: number, up: number) => <group key={`${x}${y}`} position={[x, y, z]}>
+    {['#2f8a3c', '#f4f2ea', '#f08a2c'].map((col, j) => <Part key={j} g="cyl" c={col} p={[0, up * 0.012 * j, 0]} s={[0.3 - j * 0.1, 0.02, 0.3 - j * 0.1]} shadow={false} />)}</group>;
+  return <group position={[p.at[0] + dx * prog, 0, p.at[1] + dz * prog]} rotation={[0, dx || dz ? Math.atan2(dx, dz) : ((p.facing ?? 0) * Math.PI) / 180, 0]} scale={p.s ?? 1}>
+    <group rotation={[0.06, 0, Math.sin(t * 1.6 + p.at[0]) * 0.12]}>
+      <Part g="sphere" c={c} p={[0, 0, 0.2]} s={[0.46, 0.5, 2.9]} /><Part g="cyl" c={d} p={[0, 0, -2.3]} s={[0.34, 0.9, 0.34]} r={[Math.PI / 2, 0, 0]} /><Part g="sphere" c="#ff9a3a" e="#ff7a1a" p={[0, 0, -2.8]} s={[0.24, 0.24, 0.35 + 0.08 * Math.sin(t * 40)]} shadow={false} />
+      <Part g="sphere" c="#22343e" p={[0, 0.38, 1.35]} s={[0.25, 0.26, 0.7]} />
+      {[-1, 1].map((sd) => <React.Fragment key={sd}><Part g="box" c={c} p={[sd * 1.35, 0.1, -0.45]} s={[2.3, 0.07, 1.15]} r={[0, sd * 0.55, sd * -0.05]} /><Part g="box" c={c} p={[sd * 0.65, 0.12, -2.25]} s={[1.05, 0.06, 0.55]} r={[0, sd * 0.5, 0]} />
+        <Part g="sphere" c={d} p={[sd * 0.45, 0.02, 0.75]} s={[0.2, 0.3, 0.6]} /><Part g="capsule" c={d} p={[sd * 1.25, -0.25, -0.2]} s={[0.17, 0.5, 0.17]} r={[Math.PI / 2, 0, 0]} />{disc(sd * 1.8, 0.05, -0.75, -1)}</React.Fragment>)}
+      <Part g="box" c={c} p={[0, 0.75, -2.15]} s={[0.07, 1, 0.8]} r={[-0.5, 0, 0]} />
+    </group></group>;
 };
 const PropView: React.FC<{p: Prop; t: number; flag: string[]; i: number; prog: number}> = ({p, t, flag, i, prog}) => {
   const at = p.at, s = p.s ?? 1;
@@ -300,6 +345,11 @@ const PropView: React.FC<{p: Prop; t: number; flag: string[]; i: number; prog: n
     case 'grenade': return <Grenade p={p} t={t} />;
     case 'bunker': return <Bunker p={p} t={t} i={i} />;
     case 'coffin': return <Coffin at={at} s={s} facing={p.facing} colors={flag} />;
+    case 'gunboat': return <Gunboat p={p} t={t} prog={prog} i={i} />;
+    case 'jet': return <Jet p={p} t={t} prog={prog} />;
+    case 'bomb': {const d = p.delay ?? 1, k = (d - t) / 0.9; return <>
+      {k > 0 && k < 1 && <group position={[at[0] + k * 2.5, 12 * k * k + 0.3 * k, at[1] - k * 1.5]} rotation={[0, 0, -0.35 * k]} scale={s}><Part g="capsule" c="#33383a" p={[0, 0, 0]} s={[0.3, 0.55, 0.3]} /><Part g="box" c="#33383a" p={[0, 0.65, 0]} s={[0.55, 0.3, 0.05]} /><Part g="box" c="#33383a" p={[0, 0.65, 0]} s={[0.05, 0.3, 0.55]} /></group>}
+      <Mortar at={at} s={s} t={t - d} /></>;}
     case 'mortar': return <Mortar at={at} s={s} t={t - (p.delay ?? 0)} />;
     case 'pedestal': return <group position={[at[0], 0, at[1]]}>
       <Part g="cyl" c="#e8dcc6" p={[0, 0.6 * s, 0]} s={[1.1, 1.2 * s, 1.1]} />
@@ -331,9 +381,9 @@ const House: React.FC<{x: number; z: number; i: number; burnt?: boolean}> = ({x,
 const keepCenter = (x: number, z: number) => Math.abs(x) < 10 && z > -30;
 
 /** Clay water: a sheet displaced by slow travelling swells. */
-const Water: React.FC<{t: number; z0: number; z1: number}> = ({t, z0, z1}) => {
+const Water: React.FC<{t: number; z0: number; z1: number; c?: string}> = ({t, z0, z1, c = '#3d7480'}) => {
   const geom = React.useMemo(() => {const g = new THREE.PlaneGeometry(150, z0 - z1, 130, 80); g.rotateX(-Math.PI / 2); g.translate(0, 0, (z0 + z1) / 2); return g;}, [z0, z1]);
-  const material = React.useMemo(() => new THREE.MeshStandardMaterial({color: '#3d7480', roughness: 0.32, metalness: 0.1, bumpMap: clayTexture(), bumpScale: 0.5}), []);
+  const material = React.useMemo(() => new THREE.MeshStandardMaterial({color: c, roughness: 0.32, metalness: 0.1, bumpMap: clayTexture(), bumpScale: 0.5}), [c]);
   const pos = geom.attributes.position as THREE.BufferAttribute;
   for (let i = 0; i < pos.count; i++) {const x = pos.getX(i), z = pos.getZ(i), edge = Math.min(1, (z0 - z) / 4);
     pos.setY(i, 0.04 + edge * 0.2 + edge * (0.07 * Math.sin(x * 0.7 + z * 0.35 + t * 1.3) + 0.05 * Math.sin(z * 1.1 - x * 0.25 - t * 1.7)));}
@@ -358,7 +408,7 @@ const Stream: React.FC<{t: number}> = ({t}) => {
   </>;
 };
 /** rings, a wake and droplets around someone moving in the stream */
-const Wade: React.FC<{x: number; z: number; t: number; dir: number; low: boolean; still: boolean; seed: number}> = ({x, z, t, dir, low, still, seed}) => <group position={[x, STREAM_Y + 0.05, z]} rotation={[0, dir, 0]}>
+const Wade: React.FC<{x: number; z: number; t: number; dir: number; low: boolean; still: boolean; seed: number; y?: number}> = ({x, z, t, dir, low, still, seed, y = STREAM_Y + 0.05}) => <group position={[x, y, z]} rotation={[0, dir, 0]}>
   {[0, 1, 2].map((i) => {const k = (t * 1.1 + i / 3) % 1, r = (low ? 0.45 : 0.22) + k * 0.75;
     return <mesh key={i} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.005 * i, low ? 0.55 : 0]}><ringGeometry args={[r, r + 0.035 + 0.03 * (1 - k), 40]} /><meshStandardMaterial color="#e3f2f4" transparent opacity={0.7 * (1 - k)} depthWrite={false} roughness={0.4} /></mesh>;})}
   {!still && Array.from({length: low ? 16 : 10}).map((_, j) => {const k = (t * 1.9 + random(`wd${seed}${j}`)) % 1, a = random(`wa${seed}${j}`) * Math.PI * 2, v = 0.35 + random(`wv${seed}${j}`) * 0.5, sd = j % 2 ? 1 : -1;
@@ -469,6 +519,38 @@ const SetView: React.FC<{set: string; burning: boolean; flag: string[]; t: numbe
         {scatter('hay', 8, (x, z) => Math.abs(x) < 5).map(([x, z, s2], i) => <group key={`hy${i}`} position={[x, 0, z]} scale={s2 * 0.9}>
           <Part g="cone" c="#c9a85a" p={[0, 1.1, 0]} s={[0.9, 2.2, 0.9]} /><Part g="cyl" c="#6b4a2e" p={[0, 2.3, 0]} s={[0.04, 0.5, 0.04]} /></group>)}
       </>;
+    case 'river':   // wide tidal river in flat delta country: muddy near bank for z > 7, open water behind it, palms and a shipyard on the far side
+      return <>
+        <Water t={t} z0={7} z1={-46} c="#5f7f78" />
+        {Array.from({length: 34}).map((_, i) => <Part key={`m${i}`} g="sphere" c={i % 3 ? '#6e5a3e' : '#7d6747'} p={[-34 + i * 2.05, 0, 7.3 + (random(`rm${i}`) - 0.5) * 0.7]} s={[1.6, 0.24, 1.1]} shadow={false} />)}
+        {Array.from({length: 110}).map((_, i) => {const x = (random(`rgx${i}`) - 0.5) * 44, z = 9 + random(`rgz${i}`) * 15, h = 0.2 + random(`rgh${i}`) * 0.3;
+          return <Part key={`g${i}`} g="cone" c={i % 2 ? '#86a848' : '#769a3e'} p={[x, h / 2, z]} s={[0.1, h, 0.1]} shadow={false} />;})}
+        {Array.from({length: 12}).map((_, i) => <Palm key={`np${i}`} at={[-30 + i * 5.4 + random(`rpx${i}`) * 2, 19 + random(`rpz${i}`) * 7]} s={1.1 + random(`rps${i}`) * 0.4} seed={i} />)}
+        {Array.from({length: 18}).map((_, i) => <Leafy key={`nb${i}`} i={i} x={-36 + i * 4.2} z={25 + random(`rnz${i}`) * 6} s={1.2} />)}
+        <Part g="box" c="#6b6a3c" p={[0, 0.2, -54]} s={[170, 0.9, 18]} shadow={false} />
+        {Array.from({length: 46}).map((_, i) => <Part key={`fb${i}`} g="sphere" c={['#47703a', '#527a40', '#3f6638'][i % 3]} p={[-76 + i * 3.4, 1, -50 - random(`rfz${i}`) * 7]} s={[2.9, 2.2 + random(`rfh${i}`) * 2.2, 2.4]} shadow={false} />)}
+        {Array.from({length: 12}).map((_, i) => <Palm key={`fp${i}`} at={[-60 + i * 11 + random(`rqx${i}`) * 5, -47]} s={1.7} seed={i + 20} />)}
+        {[-21, 17].map((x, j) => <group key={x} position={[x, 0, -46.5]}>
+          {[0, 1, 2].map((n) => <React.Fragment key={n}><Part g="box" c={['#8c8f8a', '#9a7f68', '#7f8a8e'][n]} p={[n * 5.2, 2.2, 0]} s={[4.8, 3.6, 3]} /><Part g="roof" c="#5d4a42" p={[n * 5.2, 4.7, 0]} s={[3.5, 1.4, 2.3]} r={[0, Math.PI / 4, 0]} /></React.Fragment>)}
+          <Part g="box" c="#8a5a34" p={[-4, 5, 0.5]} s={[0.5, 10, 0.5]} /><Part g="box" c="#8a5a34" p={[-4 + (j ? -2 : 2), 9.6, 0.5]} s={[8, 0.4, 0.4]} /><Part g="cyl" c="#3a3a3a" p={[-4 + (j ? -5.4 : 5.4), 8, 0.5]} s={[0.05, 3, 0.05]} /></group>)}
+      </>;
+    case 'engine':   // ship's engine room: two diesels either side of a plate walkway, pipes, gauges, ladder up to the hatch
+      return <>
+        <Part g="box" c="#59656a" p={[0, 3, -6]} s={[12, 7, 0.3]} />{[-1, 1].map((sd) => <Part key={sd} g="box" c="#4f5a5f" p={[sd * 4.6, 3, 0]} s={[0.3, 7, 22]} />)}
+        <Part g="box" c="#434c50" p={[0, 5.2, 0]} s={[12, 0.3, 22]} shadow={false} />
+        {Array.from({length: 9}).map((_, i) => <Part key={`pl${i}`} g="box" c={i % 2 ? '#565d60' : '#4b5255'} p={[0, 0.02, 7 - i * 1.5]} s={[2.5, 0.05, 1.42]} shadow={false} />)}
+        {Array.from({length: 7}).flatMap((_, i) => [-1, 1].map((sd) => <Part key={`fr${i}${sd}`} g="box" c="#3f484c" p={[sd * 4.35, 3, 7 - i * 2]} s={[0.3, 7, 0.22]} shadow={false} />))}
+        {[-1, 1].map((sd) => <group key={`e${sd}`} position={[sd * 2.9, 0, -1.6]}>
+          <Part g="box" c="#3f5a4c" p={[0, 0.75, 0]} s={[1.7, 1.5, 6.4]} /><Part g="box" c="#2f4439" p={[0, 0.12, 0]} s={[2, 0.25, 6.8]} /><Part g="box" c="#4b6a59" p={[0, 1.58, 0]} s={[1.3, 0.2, 6.1]} />
+          {[0, 1, 2, 3, 4, 5].map((j) => <React.Fragment key={j}><Part g="cyl" c="#6a7478" p={[0, 1.9, 2.5 - j]} s={[0.34, 0.5, 0.34]} /><Part g="sphere" c="#b8863a" p={[0, 2.2 + (burning ? 0 : 0.07 * Math.sin(t * 20 + j * 1.05)), 2.5 - j]} s={[0.2, 0.14, 0.2]} />
+            <Part g="cyl" c="#a8552f" p={[-sd * 0.6, 1.95, 2.5 - j]} s={[0.05, 0.9, 0.05]} r={[0, 0, sd * 0.9]} /><Part g="sphere" c="#22282a" p={[-sd * 0.87, 0.85, 2.5 - j]} s={[0.05, 0.27, 0.27]} /></React.Fragment>)}
+          <Part g="cyl" c="#8a4a30" p={[sd * 0.5, 2.55, 0]} s={[0.24, 6.6, 0.24]} r={[Math.PI / 2, 0, 0]} /></group>)}
+        {[[3.9, '#a8552f'], [4.25, '#7a8488'], [4.6, '#8c7a3a']].map(([y, col], j) => <React.Fragment key={j}><Part g="cyl" c={col as string} p={[0, y as number, -5.5]} s={[0.1, 9, 0.1]} r={[0, 0, Math.PI / 2]} />{[-1, 1].map((sd) => <Part key={sd} g="cyl" c={col as string} p={[sd * (3.9 - j * 0.3), y as number, 0]} s={[0.1, 18, 0.1]} r={[Math.PI / 2, 0, 0]} shadow={false} />)}</React.Fragment>)}
+        {[-1, 1].map((sd) => <Part key={`ld${sd}`} g="cyl" c="#b9a23c" p={[sd * 0.42, 2.4, -5.3]} s={[0.05, 5, 0.05]} r={[-0.12, 0, 0]} />)}{Array.from({length: 9}).map((_, i) => <Part key={`ru${i}`} g="cyl" c="#b9a23c" p={[0, 0.5 + i * 0.5, -5.06 - i * 0.06]} s={[0.035, 0.84, 0.035]} r={[0, 0, Math.PI / 2]} />)}
+        {[-1.5, -1, 1, 1.5].map((x, j) => <group key={`ga${x}`} position={[x, 2.9, -5.75]}><Part g="cyl" c="#2a2f31" p={[0, 0, 0]} s={[0.24, 0.12, 0.24]} r={[Math.PI / 2, 0, 0]} /><Part g="cyl" c="#efe9d6" p={[0, 0, 0.06]} s={[0.19, 0.05, 0.19]} r={[Math.PI / 2, 0, 0]} /><Part g="box" c="#b3252a" p={[0, 0.05, 0.1]} s={[0.03, 0.16, 0.02]} r={[0, 0, burning ? 1.9 + 0.2 * Math.sin(t * 30 + j) : -0.6 + j * 0.4 + 0.08 * Math.sin(t * 9 + j)]} /></group>)}
+        {[-1.9, 1.9].map((x) => <group key={`v${x}`} position={[x, 2, -5.6]}><mesh rotation={[0, 0, t * 0.2]}><torusGeometry args={[0.26, 0.05, 10, 24]} /><meshStandardMaterial color="#b3252a" roughness={0.6} /></mesh><Part g="box" c="#b3252a" p={[0, 0, 0]} s={[0.5, 0.05, 0.05]} /><Part g="box" c="#b3252a" p={[0, 0, 0]} s={[0.05, 0.5, 0.05]} /></group>)}
+        {[2, -3].map((z, j) => <React.Fragment key={`lm${z}`}><Part g="sphere" c={burning ? '#ff5a3a' : '#ffe9b0'} e={burning ? '#ff2a10' : '#ffd070'} p={[0, 4.9, z]} s={[0.2, 0.14, 0.2]} shadow={false} /><pointLight color={burning ? '#ffc08a' : '#ffdca0'} intensity={(burning ? 22 : 30) * (burning ? 0.75 + 0.25 * Math.sin(t * 7 + j) : 1)} distance={14} position={[0, 4.4, z]} /></React.Fragment>)}
+      </>;
     case 'room':
       return <>
         <Part g="box" c="#c9a57a" p={[0, 4, -5]} s={[20, 8, 0.4]} />
@@ -578,7 +660,10 @@ export const Scene3D: React.FC<{sc: Scene; script: VideoScript; local: number; d
       <meshStandardMaterial color={GROUND[sc.set ?? 'field'] ?? '#86b04f'} roughness={0.95} />
     </mesh>
     <SetView set={sc.set ?? 'field'} burning={burning} flag={flag} t={t} />
-    {sc.props?.map((pr, i) => <PropView key={i} p={pr} t={t} flag={flag} i={i} prog={p} />)}
+    {sc.props?.map((pr, i) => <group key={i} position={[0, pr.y ?? (pr.type === 'jet' ? 9 : 0), 0]}><PropView p={pr} t={t} flag={flag} i={i} prog={p} /></group>)}
+    {sc.set === 'river' && (sc.groups ?? []).filter((g) => g.action === 'crawl' && !(g.then && p >= g.then.at)).map((g, i) => {
+      const mp = Math.min(1, p / (g.then?.at ?? 1)), z = g.at[1] + (g.move?.[1] ?? 0) * mp;
+      return z > 6.6 ? null : <Wade key={`swim${i}`} x={g.at[0] + (g.move?.[0] ?? 0) * mp} z={z} y={0.34} still={false} t={t} dir={((g.facing ?? 0) * Math.PI) / 180} low seed={i} />;})}
     {sc.set === 'tea' && (sc.groups ?? []).flatMap((g, i) => {
       const act = g.then && p >= g.then.at ? g.then.action : g.action, mp = Math.min(1, p / (g.then?.at ?? 1)), x = g.at[0] + (g.move?.[0] ?? 0) * mp, z = g.at[1] + (g.move?.[1] ?? 0) * mp;
       return (g.count ?? 1) > 1 || g.y || Math.abs(x) > 0.85 || act === 'fallen' ? [] : [<Wade key={`wade${i}`} x={x} z={z} still={!['crawl', 'run', 'fight', 'march', 'throw'].includes(act)} t={['crawl', 'run', 'fight', 'march', 'throw'].includes(act) ? t : t * 0.5} dir={((g.facing ?? 0) * Math.PI) / 180} low={act === 'crawl'} seed={i} />];})}

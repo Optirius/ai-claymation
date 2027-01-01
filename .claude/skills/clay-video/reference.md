@@ -32,14 +32,14 @@ All option lists live in `src/engine/catalog.json` (the validator uses the same 
 |---|---|---|
 | `beats` | number | length in beats (8 = 4 s at 120 BPM) |
 | `captions` | `[white, red?]` | red line pops in ~45 % through the scene |
-| `set` | `palace` `field` `snow` `city` `desert` `village` `jungle` `room` `paddy` `lake` `tea` | backdrop (`tea`: hill tea garden, bushes in rows with a flowing stream down the middle (|x| < 0.8): single figures placed in it get ripples, and splashes when they move; `lake`: hill-country lake, grassy bank for z > −4, open water beyond, so figures on the bank face 180; `paddy`: rural South-Asian fields, muddy path, palms, huts) |
+| `set` | `palace` `field` `snow` `city` `desert` `village` `jungle` `room` `paddy` `lake` `tea` `river` `engine` | backdrop (`river`: wide delta river, muddy near bank for z > 7, open water beyond, shipyard and palms on the far side; `crawl` in the water = swimming, `y` 0.05; `engine`: ship engine room, walkway |x| < 1.2 between two diesels, ladder at the back, emergency light in mood `fire`; `tea`: hill tea garden, bushes in rows with a flowing stream down the middle (|x| < 0.8): single figures placed in it get ripples, and splashes when they move; `lake`: hill-country lake, grassy bank for z > −4, open water beyond, so figures on the bank face 180; `paddy`: rural South-Asian fields, muddy path, palms, huts) |
 | `mood` | `interior` `day` `warm` `smoky` `sunset` `fire` `cold` `night` `mist` `dawn` `memorial` | lighting/sky; `dawn` = golden backlight, `predawn` = readable blue night, `memorial` = dark with golden rim light |
 | `camera` | `{from, to, look, lookTo?, fov?}` | eased move from → to while looking at look → lookTo; fov default 38 |
 | `cameras` | camera[] | instead of `camera`: several shots cut evenly across the scene (quick cuts) |
 | `speed` | number | animation speed, e.g. 0.4 = slow motion for an impact |
 | `card` | `{title, subtitle?, color?}` | 2D title card instead of a 3D shot (no set/camera/captions needed); `\n` splits the title |
 | `groups` | Group[] | figures |
-| `props` | `{type, at:[x,z], s?, facing?}[]` | `fire smoke hut tent cannon pedestal flag tree palm rock table pyramid cathedral bush log sandbags rifle burst mortar splash speedboat launch grave mine grenade bunker coffin`: `burst` = repeating dirt hits from gunfire, `mortar` = one big blast (`delay` seconds), `mine` = ground blast at `delay`, `grenade` = flies from `at` to `to: [x, z]` and explodes at second `delay`, `bunker` = machine-gun post firing from its slit (`off` = second it falls silent), `coffin` = draped in `flagColors`, `splash` = shell hits on water, `speedboat`/`launch` = enemy boats with crew (`facing` 0 = bow to camera, `move: [dx, dz]`, `sink` = second it is hit and goes down; divide by nothing but the scene `speed`, and put it on a beat), `flag` waves in `flagColors` |
+| `props` | `{type, at:[x,z], s?, facing?}[]` | `fire smoke hut tent cannon pedestal flag tree palm rock table pyramid cathedral bush log sandbags rifle burst mortar splash speedboat launch grave mine grenade bunker coffin gunboat jet bomb`: every prop takes `y` to lift it; `gunboat` = armed tug (`facing`, `move`, `sink`), figures stand on it with `y: 1.55`, the open aft deck is 2.6-5.6 behind its centre; `jet` = fighter flying `at` → `move` at height `y` (default 9); `bomb` = falls and explodes at second `delay`; `burst` = repeating dirt hits from gunfire, `mortar` = one big blast (`delay` seconds), `mine` = ground blast at `delay`, `grenade` = flies from `at` to `to: [x, z]` and explodes at second `delay`, `bunker` = machine-gun post firing from its slit (`off` = second it falls silent), `coffin` = draped in `flagColors`, `splash` = shell hits on water, `speedboat`/`launch` = enemy boats with crew (`facing` 0 = bow to camera, `move: [dx, dz]`, `sink` = second it is hit and goes down; divide by nothing but the scene `speed`, and put it on a beat), `flag` waves in `flagColors` |
 | `particles` | `confetti` `embers` `snow` `rain` | |
 | `energy` | 0 / 1 / 2 | beat punch strength (see SKILL.md); also picks the music mode |
 | `music` | `quiet` `muffled` `groove` `full` | override the music mode (default: 0 → quiet, 1 → muffled before the first drop, then groove, 2 → full) |
@@ -68,7 +68,7 @@ gentleman, peasant, woman, ww2_soldier, guerrilla, pharaoh, monk.
 
 Character fields (all optional, override the preset): `coat front pants boots skin hair hatColor` (#rrggbb),
 `plume cape` (#rrggbb or null), `hairStyle` (short long bun bald), `hat` (none bicorne tricorne shako crown
-helmet roman_helmet knight_helmet viking_helmet kabuto cap tophat straw turban nemes beret flower), `weapon` (none
+helmet roman_helmet knight_helmet viking_helmet kabuto cap tophat straw turban nemes beret flower sailor), `weapon` (none
 musket spear sword axe pistol torch staff rifle lmg), `belts buttons mustache beard dress` (bool), `scale` (1 = normal, 0.8 child),
 `girth` (1 = normal, 1.15 stocky), `build` (`human` default, `chibi`). Give recurring people distinct skin/hair/moustache/hat so they stay recognisable.
 
